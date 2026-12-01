@@ -11,7 +11,7 @@ fixture that every later PRD uses. Exit gate (PRD-01): a `/api/v1/ping` round tr
 staging (West Europe), with architecture and integration tests running in CI.
 
 ## Delivery order
-- [ ] S-01-01 Backend solution skeleton (2)
+- [x] S-01-01 Backend solution skeleton (2) — in review
 - [ ] S-01-03 Angular workspace and app shell (3) — no dependency; can run in parallel with S-01-01
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
 - [ ] S-01-04 Aspire local stack and service defaults (3) — depends on S-01-01, S-01-03
@@ -24,7 +24,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 
 ## Stories
 
-### S-01-01 — Backend solution skeleton  `size: 2`  `status: Ready`
+### S-01-01 — Backend solution skeleton  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.1 · **Depends on:** none · **Issue:** #—
 
@@ -67,7 +67,8 @@ API documentation, so that clients can be generated and failures are predictable
    logs; without one, a new ID is generated.
 6. All criteria have tests tagged `S-01-02`.
 
-**Notes:** Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
+**Notes:** AC1 (`IEndpointGroup` + discovery) was delivered early in S-01-01 after code review; this story keeps it and adds the rest.
+Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
 design needs header/query versioning beyond the URL prefix.
 
 ### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Ready`
@@ -128,7 +129,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 3. Given `ApiFactory : WebApplicationFactory<Program>`, when a test calls `GET /api/v1/ping`, then it gets 200.
 4. Given the `TestTenants` fixture, when a test requests `TenantA`/`TenantB` and a user per role, then it receives
    stable IDs and an authenticated `HttpClient` (test auth handler); real tenant seeding is wired in S-02-01.
-5. Given the `Isolation` trait, when `dotnet test --filter Category=Isolation` runs, then only isolation tests run
+5. Given the `Isolation` trait, when `dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"` runs, then only isolation tests run
    (a sample placeholder test proves the filter).
 6. Given CI, when the backend job runs, then integration tests run in it and the whole job stays < 10 minutes.
 
@@ -215,6 +216,9 @@ every merged story can be verified in Azure.
 5. Given CORS, when the SPA calls the API, then only the SPA origin is allowed.
 
 **Notes:** If `deploy.yml` needs changes, the PR includes the proposed diff for the human to apply.
+Set `Stamp__Region` and `AllowedHosts` (the API ingress FQDN) on each container app — base config has no region and
+allows only `localhost` (S-01-01 review). Container Apps HTTP probes must send an allowed `Host` header (probe `httpHeaders`)
+or use TCP probes, otherwise host filtering returns 400 and the revision never becomes healthy.
 
 ### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
 
