@@ -67,7 +67,8 @@ API documentation, so that clients can be generated and failures are predictable
    logs; without one, a new ID is generated.
 6. All criteria have tests tagged `S-01-02`.
 
-**Notes:** Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
+**Notes:** AC1 (`IEndpointGroup` + discovery) was delivered early in S-01-01 after code review; this story keeps it and adds the rest.
+Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
 design needs header/query versioning beyond the URL prefix.
 
 ### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Ready`
@@ -215,6 +216,9 @@ every merged story can be verified in Azure.
 5. Given CORS, when the SPA calls the API, then only the SPA origin is allowed.
 
 **Notes:** If `deploy.yml` needs changes, the PR includes the proposed diff for the human to apply.
+Set `Stamp__Region` and `AllowedHosts` (the API ingress FQDN) on each container app — base config has no region and
+allows only `localhost` (S-01-01 review). Container Apps HTTP probes must send an allowed `Host` header (probe `httpHeaders`)
+or use TCP probes, otherwise host filtering returns 400 and the revision never becomes healthy.
 
 ### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
 

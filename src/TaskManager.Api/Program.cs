@@ -1,5 +1,5 @@
 using TaskManager.Api.Configuration;
-using TaskManager.Api.Features.Platform.Ping;
+using TaskManager.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +11,6 @@ builder.Services
 
 var app = builder.Build();
 
-var api = app.MapGroup("/api/v1");
-api.MapPing();
+app.MapGroup("/api/v1").MapEndpointGroups(typeof(Program).Assembly);
 
 await app.RunAsync();
