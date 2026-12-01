@@ -72,7 +72,7 @@ design needs header/query versioning beyond the URL prefix.
 
 ### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Planned`
 
-**Requirement(s):** FR-01.2 · **Depends on:** none · **Issue:** #—
+**Requirement(s):** FR-01.2 · **Depends on:** none (blocked until ADR-0007 is accepted) · **Issue:** #—
 
 **Story:** As the developer, I want an Angular 20 workspace with linting, tests and a basic shell, so that UI
 stories have a consistent starting point.
@@ -189,8 +189,8 @@ reproducible and residency-safe.
    then deployment fails validation (`@allowed`).
 4. Given every resource, when inspected, then it has tags `app`, `env`, `region`, `costCenter`, and diagnostics go to
    the stamp's Log Analytics workspace (30-day retention).
-5. Given `infra/parameters/staging-westeurope.bicepparam`, when the human runs `azd provision --preview`, then the plan
-   shows only the expected resources in `westeurope` (output pasted in the PR).
+5. Given an azd environment `tm-staging-westeurope` (values via `infra/main.parameters.json`, per design decision 3), when the
+   human runs `azd provision --preview`, then the plan shows only the expected resources in `westeurope` (output pasted in the PR).
 6. Given the outputs, when inspected, then no secrets, keys or connection strings are output.
 
 **Notes:** ACR is required for Container Apps images (see assumption A3). AI resources come in PRD-08; AI Search in PRD-11.

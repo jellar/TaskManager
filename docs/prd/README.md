@@ -7,7 +7,7 @@ The human approves a PRD by setting its status to **Approved**; then run `/deliv
 | PRD | Area | Phase | Depends on | Status | Backlog | Design |
 | --- | --- | --- | --- | --- | --- | --- |
 | [PRD-00](PRD-00-product-overview.md) | Product overview (vision, personas, NFRs, metrics) | — | — | Approved | — | — |
-| [PRD-01](PRD-01-platform-foundation.md) | Platform foundation and DevEx | Wk 1–2 | 00 | In delivery | [Backlog](../backlog/PRD-01.md) | — |
+| [PRD-01](PRD-01-platform-foundation.md) | Platform foundation and DevEx | Wk 1–2 | 00 | In delivery | [Backlog](../backlog/PRD-01.md) | [Design](../design/PRD-01-design.md) (draft) |
 | [PRD-02](PRD-02-tenancy-identity-access.md) | Tenancy, identity and access | Wk 1–2 | 01 | In review | — | — |
 | [PRD-03](PRD-03-projects-issues.md) | Projects and issues | Wk 3–4 | 02 | In review | — | — |
 | [PRD-04](PRD-04-backlog-filters.md) | Backlog and structured search | Wk 3–4 | 03 | In review | — | — |

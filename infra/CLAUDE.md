@@ -1,7 +1,8 @@
 # Infrastructure conventions (infra/)
 
 - Bicep only, via Azure Verified Modules (AVM) where available; `main.bicep` composes `modules/*.bicep`.
-- One stamp per region; parameters in `parameters/<env>-<region>.bicepparam`. `prod*` files are human-edited only.
+- One stamp per region; `main.bicep` is subscription-scoped. Parameter values come from the azd environment
+  (`.azure/<env>/.env`, git-ignored) through `main.parameters.json` — never commit environment-specific values.
 - Allowed regions: `westeurope`, `northeurope` (EU DR), `uksouth`, `ukwest` (UK DR). Nothing else.
 - Managed identities + RBAC for every service-to-service call; no keys or connection strings in outputs.
 - Azure OpenAI deployments: `Standard` (regional) SKU only — never `GlobalStandard` (residency).

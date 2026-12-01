@@ -1,0 +1,330 @@
+# Design — PRD-01 Platform foundation and developer experience
+
+Status: Draft (awaiting human approval) · Stories: S-01-01 … S-01-10 · ADRs: 0001, 0003, **0007 (Proposed — blocks S-01-03)**
+
+PRD-01 is built as a .NET 10 solution (API, Worker, Migrator, Aspire AppHost) plus an Angular 22 app. A single
+`azd` project deploys them to one regional stamp: Container Apps for the API and Worker, Static Web Apps for the SPA,
+and Azure SQL accessed only through managed identities. Six decisions need your attention; they are summarised in
+§10 and marked **[Decision]** where they appear.
+
+## 1. Context and scope
+
+Delivers FR-01.1–FR-01.10 as planned in `docs/backlog/PRD-01.md`. No business entities, no authentication
+(PRD-02 adds Entra ID; `/api/v1/ping` stays anonymous). Versions are pinned centrally and set to the newest
+patch when each story is implemented:
+
+| Component | Version line | Notes |
+| --- | --- | --- |
+| .NET SDK / runtime | 10.0.x (LTS) | `global.json` `rollForward: latestFeature` |
+| Aspire | 13.x | Packages `Aspire.Hosting.*`; JavaScript hosting is `Aspire.Hosting.JavaScript` (renamed from `NodeJs` in 13.0) |
+| EF Core | 10.0.x | SQL Server provider; EF 9+ migration locking makes concurrent `Migrate()` safe |
+| Angular / Material | 22.x **[Decision: ADR-0007]** | Angular 20 left LTS on 2026-11-28 |
+| Unit tests | xUnit v3; Vitest (Angular CLI builder) | |
+| Integration tests | Testcontainers.MsSql, Respawn | SQL Server 2022 image |
+| Architecture tests | NetArchTest.Rules | Fallback ArchUnitNET if it fails on .NET 10 assemblies |
+| API docs | Microsoft.AspNetCore.OpenApi + Microsoft.Extensions.ApiDescription.Server; Scalar (dev only) | |
+| TS client | ng-openapi-gen | Needs OpenAPI 3.0 output **[Decision]** |
+| IaC | Bicep + Azure Verified Modules, azd | Module versions pinned in each `module` reference |
+
+## 2. Solution structure and data
+
+```
+TaskManager.sln
+global.json  Directory.Build.props  Directory.Packages.props  .editorconfig  azure.yaml
+src/
+  TaskManager.AppHost/            Aspire orchestration (local only — not used for deployment) [S-01-04]
+  TaskManager.ServiceDefaults/    OTel, health, resilience, service discovery            [S-01-04]
+  TaskManager.Api/                Program.cs, Endpoints/ (IEndpointGroup), Features/, Infrastructure glue
+    Features/System/Ping/         PingEndpoint, EchoRequest, EchoValidator               [S-01-01/02]
+    openapi/v1.json               generated at build                                     [S-01-02]
+    Dockerfile                                                                       [S-01-09]
+  TaskManager.Domain/             (empty marker types until PRD-02)
+  TaskManager.Infrastructure/     Persistence/TaskManagerDbContext, Migrations/, Telemetry/   [S-01-05/10]
+  TaskManager.Worker/             Web SDK host: placeholder BackgroundService + health endpoints [S-01-01/04]
+  TaskManager.Migrator/           Console: apply migrations, ensure DB users for app identities [S-01-09]
+web/                              Angular 22 workspace                                     [S-01-03]
+tests/
+  TaskManager.UnitTests/
+  TaskManager.IntegrationTests/   ApiFactory, SqlServerFixture, TestTenants, Isolation sample [S-01-05]
+  TaskManager.ArchitectureTests/                                                         [S-01-06]
+  e2e/                            Playwright project                                     [S-01-07]
+infra/
+  main.bicep  main.parameters.json  abbreviations.json
+  modules/ monitoring.bicep identity.bicep keyvault.bicep registry.bicep sql.bicep storage.bicep
+           servicebus.bicep containerapps-env.bicep apps.bicep staticwebapp.bicep alerts.bicep workbook.bicep
+```
+
+**Build rules (`Directory.Build.props`):** `TargetFramework net10.0`, `Nullable enable`, `ImplicitUsings enable`,
+`TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`,
+`InvariantGlobalization true`. `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
+
+**Data:** `TaskManagerDbContext` with no entities and a baseline migration `<ts>_S-01-05_Baseline`. Connection:
+- Local: Aspire SQL Server resource reference (`ConnectionStrings:taskmanager`).
+- Azure: `Server=tcp:<server>.database.windows.net;Database=taskmanager;Authentication=Active Directory Managed Identity;User Id=<UAMI client id>;Encrypt=True`
+  — no password exists anywhere. `EnableRetryOnFailure()` on.
+- Migrations apply automatically only when `ASPNETCORE_ENVIRONMENT=Development`; in Azure only the Migrator applies them (§6).
+
+## 3. API contract
+
+| Method | Path | Request | Response | Auth | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/api/v1/ping` | — | 200 `{ "status": "ok", "version": "<assembly informational version>", "region": "<stamp>" }` | Anonymous | Used by SPA home page and smoke tests |
+| POST | `/api/v1/ping/echo` | `{ "message": string(1..200) }` | 200 `{ "message": string }`; 400 ValidationProblem | Anonymous | Exists only to prove validation conventions; removed in PRD-03 |
+| GET | `/health/live` | — | 200 `Healthy` | Anonymous | Process up; no dependency checks |
+| GET | `/health/ready` | — | 200/503 `{ "status": "...", "checks": { "sql": "Healthy" } }` | Anonymous | Check names + status only; no exception text |
+| GET | `/openapi/v1.json` | — | OpenAPI 3.0 document | Anonymous | Scalar UI at `/scalar` in Development only |
+
+Conventions (documented in `src/CLAUDE.md`, enforced by review):
+- **Endpoint groups:** `public interface IEndpointGroup { void Map(IEndpointRouteBuilder app); }`, discovered by assembly
+  scan at startup and mapped under `app.MapGroup("/api/v1")`. One group per feature area.
+- **Errors:** `AddProblemDetails()` customised to add `traceId` and `correlationId`; `UseExceptionHandler()` +
+  `UseStatusCodePages()`; exception detail only in Development.
+- **Validation:** FluentValidation with a generic `ValidationFilter<T>` endpoint filter returning
+  `TypedResults.ValidationProblem`. (.NET 10's built-in minimal-API validation is not used, so one style is used everywhere.)
+- **Correlation:** middleware reads `X-Correlation-ID`; accepted only if it matches `^[A-Za-z0-9\-]{1,64}$`, otherwise a new
+  GUID is generated. Echoed in the response header, added to the logging scope and as Activity tag `correlation.id`.
+- **Versioning:** URL prefix only (`/api/v1`); no Asp.Versioning package until a v2 is needed.
+- **OpenAPI:** `AddOpenApi(o => o.OpenApiVersion = OpenApi3_0)` **[Decision]** so ng-openapi-gen can consume it; build-time
+  document via `Microsoft.Extensions.ApiDescription.Server` with `OpenApiDocumentsDirectory=openapi`.
+- **CORS:** policy `spa` allows exactly the origins in config `Cors:AllowedOrigins` (local dev server, staging SWA host); no wildcard.
+
+## 4. Events (outbox)
+
+None in PRD-01. Service Bus namespace and the Worker host exist so PRD-03/07 can add the outbox (ADR-0004).
+
+## 5. UI (Angular 22, S-01-03 and S-01-07)
+
+- **Bootstrap:** `main.ts` fetches `/config.json` (`{ apiBaseUrl, region, environment }`) and then calls
+  `bootstrapApplication`, providing it as `APP_CONFIG`. If the fetch fails, `main.ts` renders a static
+  "Configuration unavailable" message instead of a blank page. One build artifact serves every stamp.
+- **App config:** zoneless (`provideZonelessChangeDetection()`), `provideRouter` with lazy `features/home` and
+  `features/not-found` (`**`), `provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor]))`.
+- **Shell:** `core/layout/shell.component` (Material toolbar + sidenav), header shows product name and a placeholder user
+  menu (PRD-02 wires MSAL). Light/dark Material themes via `mat.theme()`; respects `prefers-color-scheme`.
+- **Home:** `features/home/home.page` calls the generated `SystemService.ping()` through an `httpResource`/signal; states:
+  loading, ok ("API status: ok · region"), error (message + Retry button). `data-testid` on each state.
+- **Generated client:** `npm run api:generate` → `ng-openapi-gen --input ../src/TaskManager.Api/openapi/v1.json --output src/app/api`;
+  `npm run api:check` regenerates into a temp dir and diffs. `src/app/api/**` excluded from ESLint and coverage.
+- **Local dev:** `proxy.conf.js` reads Aspire-injected `services__api__https__0` / `services__api__http__0` and proxies `/api`
+  and `/health`, so no CORS is needed locally. Local `config.json` sets `apiBaseUrl: ""` (same origin through the proxy).
+- **Tests:** Vitest + Angular Testing Library for shell, home states and not-found; axe check on the shell (0 serious/critical).
+
+## 6. Infrastructure and deployment (S-01-08, S-01-09, S-01-10)
+
+```mermaid
+flowchart LR
+  subgraph rg[rg-taskmanager-staging-westeurope]
+    acr[Container Registry<br/>admin user off]
+    cae[Container Apps env<br/>Consumption, Log Analytics]
+    api[ca-api<br/>external ingress, min 1<br/>init container: migrator]
+    wrk[ca-worker<br/>internal ingress for probes, min 1]
+    swa[Static Web App<br/>SPA + config.json]
+    sql[(Azure SQL<br/>Entra-only auth<br/>GP serverless)]
+    st[(Storage<br/>shared key off)]
+    sb[[Service Bus<br/>local auth off]]
+    kv[Key Vault<br/>RBAC]
+    mon[Log Analytics + App Insights<br/>workbook + 5xx alert]
+  end
+  idApi[[id-api]] --> api
+  idWrk[[id-worker]] --> wrk
+  idMig[[id-migrator]] --> api
+  api --> sql & st & sb & kv
+  wrk --> sql & sb & kv
+  acr -. AcrPull .-> idApi & idWrk
+  idMig -. SQL Entra admin .-> sql
+```
+
+**Naming (approved default):** resource group `rg-taskmanager-<env>-<region>`; resources
+`<abbr>-tm-<env>-<region>-<uniqueString(rg.id) first 5>` from `infra/abbreviations.json` (storage/ACR without dashes).
+Tags on all: `app=taskmanager`, `env`, `region`, `costCenter`, plus `azd-service-name` on deployable resources.
+
+**Parameters:** `main.bicep` is subscription-scoped (creates the RG). Inputs come from the azd environment through
+`main.parameters.json`: `environmentName` (`AZURE_ENV_NAME`, e.g. `tm-staging-westeurope`), `location` (`AZURE_LOCATION`,
+`@allowed(['westeurope','northeurope','uksouth','ukwest'])`), `costCenter`, `alertEmail` (`ALERT_EMAIL`), `sqlSkuName`
+(default `GP_S_Gen5_2`). **[Decision]** This replaces the `parameters/staging-westeurope.bicepparam` file named in S-01-08 AC5:
+azd environments already hold env + region, and production values stay out of git (`.azure/` is git-ignored).
+`infra/CLAUDE.md` is updated to match.
+
+**Identity and access (no keys anywhere):**
+
+| Identity | Roles |
+| --- | --- |
+| `id-api` | AcrPull (ACR); Key Vault Secrets User; Storage Blob Data Contributor; Azure Service Bus Data Sender; DB user `db_datareader`, `db_datawriter` |
+| `id-worker` | AcrPull; Key Vault Secrets User; Azure Service Bus Data Receiver + Sender; DB user `db_datareader`, `db_datawriter` |
+| `id-migrator` | SQL server Entra admin (only identity with DDL rights) |
+| GitHub OIDC app (per environment) | Contributor + User Access Administrator on the RG (azd provision); AcrPush |
+
+Storage `allowSharedKeyAccess: false`, Service Bus `disableLocalAuth: true`, Key Vault RBAC mode, purge protection on.
+SQL `azureADOnlyAuthentication: true`, public network access enabled with the "Allow Azure services" rule only
+**[Decision — risk accepted for staging; private endpoints before PRD-13]**.
+
+**Migrations — [Decision]:** the API container app runs `TaskManager.Migrator` as an **init container** (same release
+pipeline, own image, env `AZURE_CLIENT_ID=<id-migrator client id>`). On each new revision it:
+1. applies EF migrations (`Database.MigrateAsync()`; EF's migration lock serialises replicas),
+2. ensures database users for `id-api`/`id-worker` with `CREATE USER [name] WITH SID = <client id as SID>, TYPE = E`
+   (no Entra directory lookup needed) and grants roles — idempotent,
+3. exits 0; a failure blocks the revision, so the old revision keeps serving.
+Migration rule added to `src/CLAUDE.md`: migrations must be backward compatible with the previous release (expand/contract).
+
+**azd project (`azure.yaml`):**
+
+| Service | project | language | host | Build |
+| --- | --- | --- | --- | --- |
+| api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0` runtime, non-root) |
+| worker | `src/TaskManager.Worker` | docker | containerapp | `src/TaskManager.Worker/Dockerfile` |
+| migrator | `src/TaskManager.Migrator` | docker | containerapp* | image only; referenced by the api init container |
+| web | `web` | js | staticwebapp | `npm ci && npm run build`, `dist: dist/web/browser` |
+
+Explicit Dockerfiles are used **[Decision]** because azd's Dockerfile-less .NET build path is documented for Aspire AppHost
+projects but not confirmed for plain projects. \*If azd cannot publish an image-only service, the `predeploy` hook builds
+and pushes the migrator image with `docker build` + `az acr login` (verified in S-01-09). A `prepackage` hook on `web`
+writes `config.json` from azd outputs (`API_BASE_URL`, `AZURE_LOCATION`, environment name).
+
+**GitHub OIDC:** `infra/README.md` documents `azd pipeline config --provider github --auth-type federated` (or the manual
+steps): one Entra app per GitHub environment, federated subject `repo:<owner>/<repo>:environment:staging`, secrets
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` in the GitHub `staging` environment. The existing
+`deploy.yml` already runs `azd up --no-prompt`; if `ALERT_EMAIL` or other azd env values must be passed, the S-01-09 PR proposes
+the exact diff for you to apply (protected path).
+
+**Observability (S-01-10):**
+- ServiceDefaults: OTel logs/traces/metrics; OTLP exporter when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (local Aspire dashboard);
+  `UseAzureMonitor()` (Azure.Monitor.OpenTelemetry.AspNetCore) when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set (Azure).
+  `service.name` from `OTEL_SERVICE_NAME` = `taskmanager-api` / `taskmanager-worker`.
+- Tenant enrichment: `ITenantIdAccessor` (Infrastructure/Telemetry) with `NullTenantIdAccessor`; middleware sets Activity tag
+  `tenant.id` and a log scope when a value exists. PRD-02 registers the real implementation.
+- PII: HTTP body logging off; request logging limited to method, route template, status, duration; `Microsoft.Extensions.Compliance.Redaction`
+  registered for later `[PersonalData]` classifications.
+- Bicep: workbook (requests/min, p50/p95 duration, failure rate per `cloud_RoleName`), scheduled query alert
+  `5xx / total > 2% over 5 min, evaluated every 5 min`, action group email = `alertEmail`.
+
+## 7. Security and privacy (STRIDE)
+
+| Threat | Surface | Mitigation |
+| --- | --- | --- |
+| Spoofing | CI deploying to Azure | GitHub OIDC federated credential scoped to `environment:staging`; no client secrets; `production` environment needs reviewer |
+| Spoofing | Service-to-service | User-assigned managed identities; local auth disabled on Storage/Service Bus/SQL |
+| Tampering | Container images | ACR admin user disabled; pull via AcrPull identity; images tagged by commit SHA; Dependabot for base images |
+| Tampering | Schema changes | Only `id-migrator` has DDL; app identities get data-reader/writer only |
+| Repudiation | Deploys | GitHub environment approvals and run logs; azd deployment history in the RG |
+| Information disclosure | Health endpoints | Return check names and status only; no exception text or connection details |
+| Information disclosure | Error responses | problem+json without stack traces outside Development |
+| Information disclosure | Logs/telemetry | No bodies or headers logged; telemetry stays in the stamp's Log Analytics workspace (NFR-01) |
+| Information disclosure | SQL public endpoint | Entra-only auth + Azure-services rule; private endpoint before beta (risk R3) |
+| Denial of service | Anonymous ping/echo | Container Apps scale limits; echo removed in PRD-03; rate limiting arrives with PRD-02 middleware |
+| Elevation of privilege | Correlation header | Strict format validation; never used for authorization |
+| Elevation of privilege | CORS | Exact origin allow-list from config; credentials not allowed until PRD-02 |
+
+Data inventory: no personal data added in PRD-01 (IP addresses in platform logs are already listed).
+
+## 8. Flows
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (SPA)
+  participant S as Static Web Apps
+  participant A as API (Container Apps)
+  participant Q as Azure SQL
+  B->>S: GET / and /config.json
+  S-->>B: SPA bundle + {apiBaseUrl, region}
+  B->>A: GET /api/v1/ping (X-Correlation-ID)
+  A-->>B: 200 {status: ok, version, region} (X-Correlation-ID echoed)
+  Note over A,Q: /health/ready checks SQL with id-api token
+```
+
+```mermaid
+sequenceDiagram
+  participant GH as deploy.yml (OIDC)
+  participant AZ as azd
+  participant R as ACR
+  participant CA as Container Apps
+  participant M as Migrator (init container)
+  GH->>AZ: azd up --no-prompt
+  AZ->>AZ: provision (main.bicep)
+  AZ->>R: build + push api, worker, migrator images
+  AZ->>CA: new api revision
+  CA->>M: run init container (id-migrator)
+  M->>M: migrate + ensure DB users
+  M-->>CA: exit 0
+  CA->>CA: start api, probes /health/ready
+  AZ->>AZ: web prepackage writes config.json, deploy to SWA
+```
+
+## 9. Per-story implementation notes and test strategy
+
+### S-01-01 Backend solution skeleton
+Create the solution and projects in §2 (AppHost/ServiceDefaults/Migrator come later). `Program.cs` minimal; `PingEndpoint`
+in `Features/System/Ping`. Worker = `Microsoft.NET.Sdk.Web` with `HeartbeatService : BackgroundService` (logs start, honours
+cancellation) — Web SDK so it can expose health endpoints later. Tests: unit test for `HeartbeatService` cancellation;
+`WebApplicationFactory` smoke test for ping (moves into IntegrationTests in S-01-05). CI backend job becomes active.
+
+### S-01-02 API conventions
+Add `IEndpointGroup` + scanner, ProblemDetails customisation, `ValidationFilter<T>`, `CorrelationIdMiddleware`, OpenAPI 3.0 +
+build-time doc, Scalar in Development, CORS policy from config. Tests: 404 problem+json shape; thrown exception →
+500 problem+json without stack trace (Production env in factory); echo validation 400; correlation header echo, generation and
+rejection of invalid values; OpenAPI doc contains `/api/v1/ping`.
+
+### S-01-03 Angular workspace and app shell — blocked until ADR-0007 is accepted
+`ng new web --routing --style=scss --ssr=false` (Angular 22), add Material, ESLint (`@angular-eslint`), Vitest builder.
+Implement §5 bootstrap, shell, home (static placeholder until S-01-07), not-found, themes. Add `public/config.json` for local
+dev. Tests: shell renders nav + header; not-found route; axe on shell; config-failure rendering of `main.ts` helper (pure
+function test). CI frontend job becomes active.
+
+### S-01-04 Aspire local stack
+AppHost: `AddSqlServer("sql").AddDatabase("taskmanager")` (persistent volume), `AddAzureStorage("storage").RunAsEmulator()`,
+`AddAzureServiceBus("messaging").RunAsEmulator()`, `AddProject<Api>().WithReference(db).WaitFor(db)`, Worker likewise,
+`AddJavaScriptApp("web", "../../web", "start")` with HTTP endpoint via `PORT` env and `.WithReference(api)` (confirm the exact
+overload against aspire.dev during implementation). `npm start` = `ng serve --port ${PORT:-4200} --proxy-config proxy.conf.js`
+(cross-platform form chosen during implementation). ServiceDefaults: health mapped in **all** environments (template maps them
+only in Development) with `live`/`ready` tags; SQL check via `AddDbContextCheck` (after S-01-05) or `AddSqlServer` health check now.
+Tests: integration test for `/health/ready` 503 when the SQL check fails (fake check); manual cold-start timing recorded in PR.
+
+### S-01-05 EF Core baseline and integration test harness
+DbContext + baseline migration; dev-only auto-migrate. Tests project: `SqlServerFixture` (Testcontainers, collection fixture),
+`ApiFactory` replacing the connection string, Respawn checkpoint after each test, `TestAuthHandler` + `TestTenants`
+(stub IDs: TenantA/TenantB × OrgAdmin/ProjectAdmin/Member/Viewer → `CreateClientFor(tenant, role)` adds test headers).
+Sample `[Trait("Category","Isolation")]` test (placeholder asserting the harness works). Record CI duration in PR.
+
+### S-01-06 Architecture tests
+NetArchTest rules from AC1–AC2; source-scan test for `IgnoreQueryFilters(` outside `src/TaskManager.Infrastructure/Admin/`
+(walks `*.cs` from repo root located via `global.json`); skipped `ITenantOwned` test with reason. PR shows each rule failing
+on a scratch change (output pasted, change not committed).
+
+### S-01-07 Generated client and end-to-end ping
+ng-openapi-gen config + scripts (`api:generate`, `api:check`); home page uses `SystemService`; component tests for ok/error/retry.
+Playwright project in `tests/e2e` (`baseURL` from env, default local Aspire web URL), spec `S-01-07 ping.spec.ts`. PR body includes the
+`ci.yml` frontend step for `npm run api:check` for you to apply.
+
+### S-01-08 Core infrastructure Bicep
+Modules in §6 except `apps.bicep`, `staticwebapp.bicep`, `alerts.bicep`, `workbook.bicep`. `az bicep build` + `az bicep lint` clean
+(the agent can run these without Azure access if the Bicep CLI is installed). Outputs: names, endpoints, identity client IDs — no
+secrets. You run `azd provision --preview` and paste the output.
+
+### S-01-09 App deployment
+Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, worker), `staticwebapp.bicep`, `azure.yaml` with hooks,
+`infra/README.md` (OIDC setup). Verification by you: run `deploy.yml` (staging, westeurope); check `/health/ready` and the SPA.
+
+### S-01-10 Observability baseline
+ServiceDefaults exporters, `ITenantIdAccessor` + middleware, logging limits, `alerts.bicep` + `workbook.bicep`. Tests: enrichment
+with a fake accessor (assert Activity tag + log scope via in-memory logger); test that request logging contains no body/header values.
+
+## 10. Decisions for approval, risks and open questions
+
+**Decisions you approve with this design**
+1. **ADR-0007:** Angular 22 instead of Angular 20 (20 is out of support). Accepting it also updates `CLAUDE.md`, `web/CLAUDE.md`, PRD-00/01 wording.
+2. **OpenAPI 3.0 output** so the mature Angular generator (ng-openapi-gen) works; revisit 3.1 if the generator adds support.
+3. **Parameters from azd environments** (`main.parameters.json`) instead of committed `.bicepparam` files; S-01-08 AC5 reworded accordingly.
+4. **Migrations via a migrator init container** with its own identity as the only DDL principal.
+5. **Explicit Dockerfiles** for API, Worker and Migrator.
+6. **SQL public endpoint (Entra-only, Azure-services rule) for staging**; private endpoints before beta.
+
+**Risks**
+
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| R1 | Aspire JavaScript hosting API details differ from this note | Verify against aspire.dev in S-01-04; adjust note in the PR |
+| R2 | azd cannot publish an image-only `migrator` service | `predeploy` hook builds/pushes it (designed fallback) |
+| R3 | Staging SQL reachable from any Azure tenant's network (auth still required) | Entra-only auth; private endpoints story before PRD-13 |
+| R4 | This sandbox has no .NET SDK, Docker or Azure access | Add the .NET 10 SDK to the cloud environment before S-01-01; Docker-dependent tests run in CI; Azure steps run by you |
+| R5 | NetArchTest compatibility with .NET 10 | Fallback ArchUnitNET (same rules) |
+
+**Open questions:** none blocking. Production region rollout (UK South) is PRD-13.
