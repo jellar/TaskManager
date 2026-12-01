@@ -19,7 +19,7 @@ patch when each story is implemented:
 | Aspire | 13.x | Packages `Aspire.Hosting.*`; JavaScript hosting is `Aspire.Hosting.JavaScript` (renamed from `NodeJs` in 13.0) |
 | EF Core | 10.0.x | SQL Server provider; EF 9+ migration locking makes concurrent `Migrate()` safe |
 | Angular / Material | 22.x **[Decision: ADR-0007]** | Angular 20 left LTS on 2026-11-28 |
-| Unit tests | xUnit v3; Vitest (Angular CLI builder) | |
+| Unit tests | xUnit v3 on Microsoft.Testing.Platform; Vitest (Angular CLI builder) | MTP opted in via `global.json` (required by .NET 10 SDK for xUnit v3) — S-01-01 |
 | Integration tests | Testcontainers.MsSql, Respawn | SQL Server 2022 image |
 | Architecture tests | NetArchTest.Rules | Fallback ArchUnitNET if it fails on .NET 10 assemblies |
 | API docs | Microsoft.AspNetCore.OpenApi + Microsoft.Extensions.ApiDescription.Server; Scalar (dev only) | |
@@ -35,7 +35,7 @@ src/
   TaskManager.AppHost/            Aspire orchestration (local only — not used for deployment) [S-01-04]
   TaskManager.ServiceDefaults/    OTel, health, resilience, service discovery            [S-01-04]
   TaskManager.Api/                Program.cs, Endpoints/ (IEndpointGroup), Features/, Infrastructure glue
-    Features/System/Ping/         PingEndpoint, EchoRequest, EchoValidator               [S-01-01/02]
+    Features/Platform/Ping/       PingEndpoint, EchoRequest, EchoValidator               [S-01-01/02]
     openapi/v1.json               generated at build                                     [S-01-02]
     Dockerfile                                                                       [S-01-09]
   TaskManager.Domain/             (empty marker types until PRD-02)
@@ -253,7 +253,7 @@ sequenceDiagram
 
 ### S-01-01 Backend solution skeleton
 Create the solution and projects in §2 (AppHost/ServiceDefaults/Migrator come later). `Program.cs` minimal; `PingEndpoint`
-in `Features/System/Ping`. Worker = `Microsoft.NET.Sdk.Web` with `HeartbeatService : BackgroundService` (logs start, honours
+in `Features/Platform/Ping` (not `System`, which would shadow the `System` namespace). Worker = `Microsoft.NET.Sdk.Web` with `HeartbeatService : BackgroundService` (logs start, honours
 cancellation) — Web SDK so it can expose health endpoints later. Tests: unit test for `HeartbeatService` cancellation;
 `WebApplicationFactory` smoke test for ping (moves into IntegrationTests in S-01-05). CI backend job becomes active.
 

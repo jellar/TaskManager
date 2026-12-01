@@ -11,7 +11,7 @@ fixture that every later PRD uses. Exit gate (PRD-01): a `/api/v1/ping` round tr
 staging (West Europe), with architecture and integration tests running in CI.
 
 ## Delivery order
-- [ ] S-01-01 Backend solution skeleton (2)
+- [x] S-01-01 Backend solution skeleton (2) — in review
 - [ ] S-01-03 Angular workspace and app shell (3) — no dependency; can run in parallel with S-01-01
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
 - [ ] S-01-04 Aspire local stack and service defaults (3) — depends on S-01-01, S-01-03
@@ -24,7 +24,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 
 ## Stories
 
-### S-01-01 — Backend solution skeleton  `size: 2`  `status: Ready`
+### S-01-01 — Backend solution skeleton  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.1 · **Depends on:** none · **Issue:** #—
 
@@ -128,7 +128,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 3. Given `ApiFactory : WebApplicationFactory<Program>`, when a test calls `GET /api/v1/ping`, then it gets 200.
 4. Given the `TestTenants` fixture, when a test requests `TenantA`/`TenantB` and a user per role, then it receives
    stable IDs and an authenticated `HttpClient` (test auth handler); real tenant seeding is wired in S-02-01.
-5. Given the `Isolation` trait, when `dotnet test --filter Category=Isolation` runs, then only isolation tests run
+5. Given the `Isolation` trait, when `dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"` runs, then only isolation tests run
    (a sample placeholder test proves the filter).
 6. Given CI, when the backend job runs, then integration tests run in it and the whole job stays < 10 minutes.
 
