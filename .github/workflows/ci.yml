@@ -35,7 +35,7 @@ jobs:
         run: dotnet build TaskManager.sln --no-restore -c Release -warnaserror
       - name: Test (unit, integration, isolation, architecture)
         if: hashFiles('TaskManager.sln') != ''
-        run: dotnet test TaskManager.sln --no-build -c Release --logger trx --results-directory TestResults
+        run: dotnet test --solution TaskManager.sln --no-build -c Release --results-directory TestResults --report-xunit-trx
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('TaskManager.sln') != ''
         with:
