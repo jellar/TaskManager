@@ -256,15 +256,15 @@ All 10 requirements are covered; no gaps.
 ## Open questions and assumptions
 
 **Questions for the human (from PRD-01 section 13 + planning)**
-- [ ] Q1. Azure subscription and resource-group naming? Proposed default: `rg-taskmanager-<env>-<region>`, resource names
+- [x] Q1. **Approved default.** Azure subscription and resource-group naming? Proposed default: `rg-taskmanager-<env>-<region>`, resource names
   from Azure abbreviations + `uniqueString` suffix.
-- [ ] Q2. Azure SQL tier: General Purpose serverless for staging now, revisit before PRD-13? (proposed: yes)
-- [ ] Q3. Email address for the alert action group (S-01-10)? It will be a Bicep parameter, not committed in code.
+- [x] Q2. **Approved default.** Azure SQL tier: General Purpose serverless for staging now, revisit before PRD-13? (proposed: yes)
+- [x] Q3. **Default:** alert email is supplied at provision time as azd environment value `ALERT_EMAIL` (Bicep parameter `alertEmail`); never committed.
 
-**Assumptions (confirm by approving this backlog)**
-- [ ] A1. `TestTenants` is a stub in PRD-01 (IDs + authenticated clients); real tenant seeding lands in S-02-01.
-- [ ] A2. Tenant enrichment uses a null `ITenantIdAccessor` until PRD-02 provides `ITenantContext`.
-- [ ] A3. Azure Container Registry is added to the stamp — not named in FR-01.8 but required to run Container Apps images.
-- [ ] A4. Static Web Apps serves only static assets via global CDN; no tenant data passes through it, so residency (NFR-01) holds.
-- [ ] A5. CI/deploy workflow edits (S-01-07, possibly S-01-09) are proposed in the PR and applied by the human, per the protected-files hook.
-- [ ] A6. Azure-side criteria (S-01-08 #5, S-01-09 #4) need the human to run `azd provision --preview` / `deploy.yml`; the agent cannot reach Azure from its sandbox.
+**Assumptions** — approved with the backlog on 2026-12-01.
+- [x] A1. `TestTenants` is a stub in PRD-01 (IDs + authenticated clients); real tenant seeding lands in S-02-01.
+- [x] A2. Tenant enrichment uses a null `ITenantIdAccessor` until PRD-02 provides `ITenantContext`.
+- [x] A3. Azure Container Registry is added to the stamp — not named in FR-01.8 but required to run Container Apps images.
+- [x] A4. Static Web Apps serves only static assets via global CDN; no tenant data passes through it, so residency (NFR-01) holds.
+- [x] A5. CI/deploy workflow edits (S-01-07, possibly S-01-09) are proposed in the PR and applied by the human, per the protected-files hook.
+- [x] A6. Azure-side criteria (S-01-08 #5, S-01-09 #4) need the human to run `azd provision --preview` / `deploy.yml`; the agent cannot reach Azure from its sandbox.
