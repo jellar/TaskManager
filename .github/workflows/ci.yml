@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Skip until solution exists (S-01-01)
+        if: hashFiles('TaskManager.sln') == ''
+        run: echo "::notice::TaskManager.sln not found yet - backend checks skipped."
+      - uses: actions/setup-dotnet@v4
+        if: hashFiles('TaskManager.sln') != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        if: hashFiles('TaskManager.sln') != ''
+        run: dotnet restore TaskManager.sln
+      - name: Format check
+        if: hashFiles('TaskManager.sln') != ''
+        run: dotnet format TaskManager.sln --verify-no-changes --no-restore
+      - name: Build (warnings as errors)
+        if: hashFiles('TaskManager.sln') != ''
+        run: dotnet build TaskManager.sln --no-restore -c Release -warnaserror
+      - name: Test (unit, integration, isolation, architecture)
+        if: hashFiles('TaskManager.sln') != ''
+        run: dotnet test TaskManager.sln --no-build -c Release --logger trx --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('TaskManager.sln') != ''
+        with:
+          name: backend-test-results
+          path: TestResults
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - name: Skip until Angular app exists (S-01-02)
+        if: hashFiles('web/package.json') == ''
+        working-directory: .
+        run: echo "::notice::web/package.json not found yet - frontend checks skipped."
+      - uses: actions/setup-node@v4
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - if: hashFiles('web/package.json') != ''
+        run: npm ci
+      - if: hashFiles('web/package.json') != ''
+        run: npm run lint
+      - if: hashFiles('web/package.json') != ''
+        run: npm test -- --watch=false
+      - if: hashFiles('web/package.json') != ''
+        run: npm run build
+
+  traceability:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: PR title references a story, PRD or chore
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! echo "$TITLE" | grep -Eq '^\[(S-[0-9]{2}-[0-9]{2}|PRD-[0-9]{2}|chore|docs|deps)\]'; then
+            echo "::error::PR title must start with [S-XX-NN], [PRD-XX], [chore], [docs] or [deps]."
+            exit 1
+          fi

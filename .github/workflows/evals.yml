@@ -1,0 +1,45 @@
+# Runs AI evaluation suites (PRD-08..11) when prompts or AI code change. Blocks on PRD thresholds.
+# Needs Azure OIDC secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (eval resource group, EU region).
+name: AI Evals
+
+on:
+  pull_request:
+    paths:
+      - 'prompts/**'
+      - 'evals/**'
+      - 'src/TaskManager.Infrastructure/Ai/**'
+      - 'src/TaskManager.Api/Features/Ai*/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    environment: evals
+    steps:
+      - uses: actions/checkout@v6
+      - name: Skip until eval runner exists (S-08-xx)
+        if: hashFiles('evals/TaskManager.Evals/*.csproj') == ''
+        run: echo "::notice::Eval runner not created yet - skipped."
+      - uses: actions/setup-dotnet@v4
+        if: hashFiles('evals/TaskManager.Evals/*.csproj') != ''
+        with:
+          dotnet-version: '10.0.x'
+      - uses: azure/login@v2
+        if: hashFiles('evals/TaskManager.Evals/*.csproj') != ''
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Run evals
+        if: hashFiles('evals/TaskManager.Evals/*.csproj') != ''
+        run: dotnet run --project evals/TaskManager.Evals -c Release -- --all --report evals/reports/ci-${{ github.run_id }}.md --fail-under-threshold
+      - name: Comment report on PR
+        if: always() && github.event_name == 'pull_request' && hashFiles('evals/reports/ci-*.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file evals/reports/ci-${{ github.run_id }}.md

@@ -1,0 +1,47 @@
+# Manual, approved deployment of one regional stamp with azd + Bicep (PRD-01).
+# Configure GitHub environments "staging" and "production" (production: required reviewer = you)
+# with secrets AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID (federated credential, no client secret).
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+      region:
+        description: Regional stamp
+        type: choice
+        options: [westeurope, uksouth]
+        default: westeurope
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      AZURE_ENV_NAME: tm-${{ inputs.environment }}-${{ inputs.region }}
+      AZURE_LOCATION: ${{ inputs.region }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Skip until azd project exists (S-01-0x)
+        if: hashFiles('azure.yaml') == ''
+        run: echo "::notice::azure.yaml not found yet - nothing to deploy."
+      - uses: Azure/setup-azd@v2
+        if: hashFiles('azure.yaml') != ''
+      - name: azd login (OIDC)
+        if: hashFiles('azure.yaml') != ''
+        run: |
+          azd auth login --client-id "${{ secrets.AZURE_CLIENT_ID }}" \
+            --federated-credential-provider github --tenant-id "${{ secrets.AZURE_TENANT_ID }}"
+      - name: Provision and deploy
+        if: hashFiles('azure.yaml') != ''
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: azd up --no-prompt

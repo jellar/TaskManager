@@ -1,0 +1,6 @@
+# Replace @OWNER with your GitHub username. Human review is required on these paths.
+# *                      @OWNER
+# /.github/              @OWNER
+# /infra/                @OWNER
+# /docs/architecture/    @OWNER
+# /prompts/              @OWNER

@@ -1,0 +1,25 @@
+name: Story
+description: A user story planned from a PRD (normally created by /sync-issues)
+title: "[S-XX-NN] "
+labels: ["type:story", "status:ready"]
+body:
+  - type: input
+    id: prd
+    attributes: { label: PRD and requirement IDs, placeholder: "PRD-03 · FR-03.2" }
+    validations: { required: true }
+  - type: textarea
+    id: story
+    attributes: { label: Story, placeholder: "As a <persona>, I want <capability>, so that <benefit>." }
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria (Given/When/Then)
+      description: Include an authorization case and a cross-tenant isolation case for tenant data.
+    validations: { required: true }
+  - type: input
+    id: deps
+    attributes: { label: Depends on, placeholder: "S-03-01 or none" }
+  - type: dropdown
+    id: size
+    attributes: { label: Size, options: ["1", "2", "3"] }
