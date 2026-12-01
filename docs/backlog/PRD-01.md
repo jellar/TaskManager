@@ -26,7 +26,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 
 ### S-01-01 — Backend solution skeleton  `size: 2`  `status: Ready`
 
-**Requirement(s):** FR-01.1 · **Depends on:** none · **Issue:** #—
+**Requirement(s):** FR-01.1 · **Depends on:** none · **Issue:** #7
 
 **Story:** As the developer, I want a buildable .NET 10 solution with shared build rules, so that every later story
 starts from the same structure and quality bar.
@@ -49,7 +49,7 @@ starts from the same structure and quality bar.
 
 ### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: Ready`
 
-**Requirement(s):** FR-01.4 · **Depends on:** S-01-01 · **Issue:** #—
+**Requirement(s):** FR-01.4 · **Depends on:** S-01-01 · **Issue:** #8
 
 **Story:** As an API consumer (the Angular app, later public API users), I want consistent routes, errors and
 API documentation, so that clients can be generated and failures are predictable.
@@ -72,7 +72,7 @@ design needs header/query versioning beyond the URL prefix.
 
 ### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.2 · **Depends on:** none · **Issue:** #—
+**Requirement(s):** FR-01.2 · **Depends on:** none · **Issue:** #9
 
 **Story:** As the developer, I want an Angular 22 workspace with linting, tests and a basic shell, so that UI
 stories have a consistent starting point.
@@ -92,7 +92,7 @@ stories have a consistent starting point.
 
 ### S-01-04 — Aspire local stack and service defaults  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.3 · **Depends on:** S-01-01, S-01-03 · **Issue:** #—
+**Requirement(s):** FR-01.3 · **Depends on:** S-01-01, S-01-03 · **Issue:** #10
 
 **Story:** As the developer (or agent), I want one command to run the whole system locally, so that I can test
 features end to end without Azure.
@@ -114,7 +114,7 @@ features end to end without Azure.
 
 ### S-01-05 — EF Core baseline and integration test harness  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.7 · **Depends on:** S-01-02 · **Issue:** #—
+**Requirement(s):** FR-01.7 · **Depends on:** S-01-02 · **Issue:** #11
 
 **Story:** As the developer, I want a real-database integration test harness, so that every feature can be tested
 through the HTTP API, including the cross-tenant isolation tests that later PRDs require.
@@ -136,7 +136,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 
 ### S-01-06 — Architecture tests  `size: 2`  `status: Ready`
 
-**Requirement(s):** FR-01.6 · **Depends on:** S-01-05 · **Issue:** #—
+**Requirement(s):** FR-01.6 · **Depends on:** S-01-05 · **Issue:** #12
 
 **Story:** As the reviewer, I want the `CLAUDE.md` architecture rules enforced by tests, so that agent-written code
 cannot drift silently.
@@ -156,7 +156,7 @@ cannot drift silently.
 
 ### S-01-07 — Generated API client and end-to-end ping  `size: 2`  `status: Ready`
 
-**Requirement(s):** FR-01.5 · **Depends on:** S-01-02, S-01-04 · **Issue:** #—
+**Requirement(s):** FR-01.5 · **Depends on:** S-01-02, S-01-04 · **Issue:** #13
 
 **Story:** As a frontend developer, I want a typed API client generated from OpenAPI, so that the UI and API contract
 never drift.
@@ -173,7 +173,7 @@ never drift.
 
 ### S-01-08 — Core infrastructure Bicep for one stamp  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.8 · **Depends on:** none · **Issue:** #—
+**Requirement(s):** FR-01.8 · **Depends on:** none · **Issue:** #14
 
 **Story:** As the operator, I want the regional stamp's shared resources defined as code, so that environments are
 reproducible and residency-safe.
@@ -197,7 +197,7 @@ reproducible and residency-safe.
 
 ### S-01-09 — App deployment with azd and OIDC to staging  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.8, FR-01.9 · **Depends on:** S-01-04, S-01-07, S-01-08 · **Issue:** #—
+**Requirement(s):** FR-01.8, FR-01.9 · **Depends on:** S-01-04, S-01-07, S-01-08 · **Issue:** #15
 
 **Story:** As the operator, I want a one-click, approved deployment of the API, Worker and SPA to staging, so that
 every merged story can be verified in Azure.
@@ -218,7 +218,7 @@ every merged story can be verified in Azure.
 
 ### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
 
-**Requirement(s):** FR-01.10 · **Depends on:** S-01-04, S-01-08 · **Issue:** #—
+**Requirement(s):** FR-01.10 · **Depends on:** S-01-04, S-01-08 · **Issue:** #16
 
 **Story:** As the operator, I want traces, logs and alerts wired from day one, so that I can see failures before users report them.
 
