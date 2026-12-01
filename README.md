@@ -1,6 +1,6 @@
 # TaskManager
 
-Multi-tenant, AI-assisted work tracker (JIRA-like) on **C#/.NET 10, Angular 20 and Azure**, built through an
+Multi-tenant, AI-assisted work tracker (JIRA-like) on **C#/.NET 10, Angular 22 and Azure**, built through an
 **AI SDLC** in which Claude Code implements approved PRDs and a human owns every gate.
 
 ## Repository map

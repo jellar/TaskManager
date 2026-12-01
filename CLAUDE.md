@@ -43,7 +43,7 @@ approval, PR merge, production deploy.
 
 - Backend: .NET 10, ASP.NET Core minimal APIs, EF Core 10 (Azure SQL), FluentValidation,
   Microsoft.Extensions.AI + Azure OpenAI, Azure.Search.Documents, OpenTelemetry, .NET Aspire for local dev.
-- Frontend: Angular 20 (standalone components, signals, new control flow), Angular CDK, MSAL Angular,
+- Frontend: Angular 22 (standalone components, signals, new control flow), Angular CDK, MSAL Angular,
   `@microsoft/signalr`, generated API client from OpenAPI.
 - Azure: Container Apps, Static Web Apps, Azure SQL, Blob, Service Bus, AI Search, Azure OpenAI (AI Foundry),
   AI Content Safety, SignalR Service, Key Vault, App Insights, Front Door, Entra External ID.

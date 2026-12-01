@@ -1,6 +1,6 @@
 # ADR-0007: Angular 22 as the frontend baseline (replaces Angular 20)
 
-- Status: Proposed
+- Status: Accepted (by product owner, 2026-12-01)
 - Date: 2026-12-01
 - Deciders: Product owner
 - Related: PRD-01 (S-01-03), CLAUDE.md "Tech stack", web/CLAUDE.md

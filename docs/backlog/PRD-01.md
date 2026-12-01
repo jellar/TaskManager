@@ -24,7 +24,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 
 ## Stories
 
-### S-01-01 — Backend solution skeleton  `size: 2`  `status: Planned`
+### S-01-01 — Backend solution skeleton  `size: 2`  `status: Ready`
 
 **Requirement(s):** FR-01.1 · **Depends on:** none · **Issue:** #—
 
@@ -47,7 +47,7 @@ starts from the same structure and quality bar.
 
 **Notes:** Project references: Api/Worker → Infrastructure → Domain. No EF Core yet (S-01-05). No Aspire yet (S-01-04).
 
-### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: Planned`
+### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: Ready`
 
 **Requirement(s):** FR-01.4 · **Depends on:** S-01-01 · **Issue:** #—
 
@@ -70,11 +70,11 @@ API documentation, so that clients can be generated and failures are predictable
 **Notes:** Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
 design needs header/query versioning beyond the URL prefix.
 
-### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Planned`
+### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Ready`
 
-**Requirement(s):** FR-01.2 · **Depends on:** none (blocked until ADR-0007 is accepted) · **Issue:** #—
+**Requirement(s):** FR-01.2 · **Depends on:** none · **Issue:** #—
 
-**Story:** As the developer, I want an Angular 20 workspace with linting, tests and a basic shell, so that UI
+**Story:** As the developer, I want an Angular 22 workspace with linting, tests and a basic shell, so that UI
 stories have a consistent starting point.
 
 **Acceptance criteria**
@@ -90,7 +90,7 @@ stories have a consistent starting point.
 
 **Notes:** Unit test runner choice (Jest vs Vitest vs Karma) decided in design; `package-lock.json` committed.
 
-### S-01-04 — Aspire local stack and service defaults  `size: 3`  `status: Planned`
+### S-01-04 — Aspire local stack and service defaults  `size: 3`  `status: Ready`
 
 **Requirement(s):** FR-01.3 · **Depends on:** S-01-01, S-01-03 · **Issue:** #—
 
@@ -112,7 +112,7 @@ features end to end without Azure.
 
 **Notes:** Health endpoints exposed in all environments but excluded from auth. Aspire package/version choice in design.
 
-### S-01-05 — EF Core baseline and integration test harness  `size: 3`  `status: Planned`
+### S-01-05 — EF Core baseline and integration test harness  `size: 3`  `status: Ready`
 
 **Requirement(s):** FR-01.7 · **Depends on:** S-01-02 · **Issue:** #—
 
@@ -134,7 +134,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 
 **Notes:** Testcontainers needs Docker on the CI runner (ubuntu-latest has it).
 
-### S-01-06 — Architecture tests  `size: 2`  `status: Planned`
+### S-01-06 — Architecture tests  `size: 2`  `status: Ready`
 
 **Requirement(s):** FR-01.6 · **Depends on:** S-01-05 · **Issue:** #—
 
@@ -154,7 +154,7 @@ cannot drift silently.
 5. Given the `ITenantOwned` rule, when this story ships, then it is present as a skipped test with reason
    "enabled in S-02-01".
 
-### S-01-07 — Generated API client and end-to-end ping  `size: 2`  `status: Planned`
+### S-01-07 — Generated API client and end-to-end ping  `size: 2`  `status: Ready`
 
 **Requirement(s):** FR-01.5 · **Depends on:** S-01-02, S-01-04 · **Issue:** #—
 
@@ -171,7 +171,7 @@ never drift.
 5. Given CI, when this PR is reviewed, then the PR description contains the exact `ci.yml` step to run
    `npm run api:check` (`.github/workflows/` is human-owned) — the human applies it.
 
-### S-01-08 — Core infrastructure Bicep for one stamp  `size: 3`  `status: Planned`
+### S-01-08 — Core infrastructure Bicep for one stamp  `size: 3`  `status: Ready`
 
 **Requirement(s):** FR-01.8 · **Depends on:** none · **Issue:** #—
 
@@ -195,7 +195,7 @@ reproducible and residency-safe.
 
 **Notes:** ACR is required for Container Apps images (see assumption A3). AI resources come in PRD-08; AI Search in PRD-11.
 
-### S-01-09 — App deployment with azd and OIDC to staging  `size: 3`  `status: Planned`
+### S-01-09 — App deployment with azd and OIDC to staging  `size: 3`  `status: Ready`
 
 **Requirement(s):** FR-01.8, FR-01.9 · **Depends on:** S-01-04, S-01-07, S-01-08 · **Issue:** #—
 
@@ -216,7 +216,7 @@ every merged story can be verified in Azure.
 
 **Notes:** If `deploy.yml` needs changes, the PR includes the proposed diff for the human to apply.
 
-### S-01-10 — Observability baseline  `size: 2`  `status: Planned`
+### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
 
 **Requirement(s):** FR-01.10 · **Depends on:** S-01-04, S-01-08 · **Issue:** #—
 

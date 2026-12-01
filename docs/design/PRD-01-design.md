@@ -1,6 +1,6 @@
 # Design — PRD-01 Platform foundation and developer experience
 
-Status: Draft (awaiting human approval) · Stories: S-01-01 … S-01-10 · ADRs: 0001, 0003, **0007 (Proposed — blocks S-01-03)**
+Status: Approved (2026-12-01) · Stories: S-01-01 … S-01-10 · ADRs: 0001, 0003, 0007 (Accepted)
 
 PRD-01 is built as a .NET 10 solution (API, Worker, Migrator, Aspire AppHost) plus an Angular 22 app. A single
 `azd` project deploys them to one regional stamp: Container Apps for the API and Worker, Static Web Apps for the SPA,

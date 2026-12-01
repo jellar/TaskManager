@@ -28,7 +28,7 @@ enforced by tests rather than reviews. **Non-goals:** production deployment, UK 
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-01.1 | `TaskManager.sln` with projects per `docs/architecture/architecture.md`; `Directory.Build.props` (nullable, warnings as errors, analyzers), `global.json` pinning .NET 10 SDK, `.editorconfig`. | Must |
-| FR-01.2 | Angular 20 workspace in `web/` with ESLint, unit test runner, Angular Material, routing shell, environment config per stamp. | Must |
+| FR-01.2 | Angular 22 workspace in `web/` with ESLint, unit test runner, Angular Material, routing shell, environment config per stamp. | Must |
 | FR-01.3 | .NET Aspire AppHost wiring API, Worker, Angular (npm app), SQL Server, Azurite, Service Bus emulator; ServiceDefaults with OpenTelemetry, health checks (`/health/live`, `/health/ready`), resilience. | Must |
 | FR-01.4 | API skeleton: minimal API endpoint groups, `/api/v1` prefix, problem+json, OpenAPI document, API versioning, correlation IDs. | Must |
 | FR-01.5 | OpenAPI → TypeScript client generation script (`npm run api:generate`) and a CI check that the client is up to date. | Should |

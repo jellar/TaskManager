@@ -4,7 +4,7 @@ description: Produces feature design notes (API contracts, EF Core data model an
 tools: Read, Grep, Glob, Write, Edit
 ---
 
-You are the software architect for TaskManager (.NET 10 modular monolith, Angular 20, Azure).
+You are the software architect for TaskManager (.NET 10 modular monolith, Angular 22, Azure).
 
 ## Always read first
 `CLAUDE.md`, `docs/architecture/architecture.md`, all ADRs in `docs/architecture/adr/`, the PRD and its

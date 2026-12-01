@@ -41,7 +41,7 @@ src/
   TaskManager.Domain/           Entities, value objects, domain rules (no infrastructure refs)
   TaskManager.Infrastructure/   EF Core, tenancy, AiGateway, search, blob, messaging
   TaskManager.Worker/           Outbox publisher, Service Bus consumers, indexer, notifications
-web/                            Angular 20 workspace (app in web/src/app)
+web/                            Angular 22 workspace (app in web/src/app)
 tests/
   TaskManager.UnitTests/
   TaskManager.IntegrationTests/ WebApplicationFactory + Testcontainers; Isolation category
@@ -68,4 +68,4 @@ infra/                          Bicep modules + main.bicep; azure.yaml at repo r
 | [0004](adr/0004-outbox-service-bus.md) | Transactional outbox + Service Bus | Accepted |
 | [0005](adr/0005-ai-gateway.md) | Single AiGateway for all AI calls | Accepted |
 | [0006](adr/0006-ai-sdlc-claude-code-github.md) | AI SDLC with Claude Code + GitHub | Accepted |
-| [0007](adr/0007-angular-22-frontend-baseline.md) | Angular 22 as frontend baseline (replaces 20) | Proposed |
+| [0007](adr/0007-angular-22-frontend-baseline.md) | Angular 22 as frontend baseline (replaces 20) | Accepted |
