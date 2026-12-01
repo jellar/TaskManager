@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | In review |
+| Status | Approved |
 | Owner | Product owner |
 | Phase | Weeks 1–2 |
 | Depends on | PRD-00 |
