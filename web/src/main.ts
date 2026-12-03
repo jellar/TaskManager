@@ -1,14 +1,11 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from './app/app';
 import { createAppConfig } from './app/app.config';
-import { ConfigLoadError, loadAppConfig, renderConfigError } from './app/core/config/app-config';
+import { loadAppConfig } from './app/core/config/app-config';
+import { startApp } from './app/core/startup/start-app';
 
-loadAppConfig()
-  .then((config) => bootstrapApplication(App, createAppConfig(config)))
-  .catch((error: unknown) => {
-    if (error instanceof ConfigLoadError) {
-      renderConfigError(document.body, error);
-    } else {
-      console.error(error);
-    }
-  });
+void startApp({
+  load: () => loadAppConfig(),
+  bootstrap: (config) => bootstrapApplication(App, createAppConfig(config)),
+  errorTarget: document.body,
+});

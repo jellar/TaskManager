@@ -1,4 +1,5 @@
-import { ConfigLoadError, loadAppConfig, parseAppConfig, renderConfigError } from './app-config';
+import { ConfigLoadError, loadAppConfig, parseAppConfig } from './app-config';
+import { renderStartupError } from '../startup/startup-error';
 
 const valid = { apiBaseUrl: '', region: 'westeurope', environment: 'staging' };
 
@@ -15,6 +16,10 @@ describe('S-01-03 runtime config', () => {
       expect(parseAppConfig(valid)).toEqual(valid);
     });
 
+    it('accepts http://localhost for local development', () => {
+      expect(parseAppConfig({ ...valid, apiBaseUrl: 'http://localhost:5080' }).apiBaseUrl).toBe('http://localhost:5080');
+    });
+
     it('accepts an absolute https apiBaseUrl', () => {
       const cfg = { ...valid, apiBaseUrl: 'https://api.example.test' };
       expect(parseAppConfig(cfg).apiBaseUrl).toBe('https://api.example.test');
@@ -27,6 +32,7 @@ describe('S-01-03 runtime config', () => {
       ['non-string environment', { ...valid, environment: 3 }],
       ['relative apiBaseUrl', { ...valid, apiBaseUrl: 'api' }],
       ['javascript: apiBaseUrl', { ...valid, apiBaseUrl: 'javascript:alert(1)' }],
+      ['plain http to a non-local host', { ...valid, apiBaseUrl: 'http://api.example.test' }],
     ])('rejects %s', (_name, value) => {
       expect(() => parseAppConfig(value)).toThrow(ConfigLoadError);
     });
@@ -55,11 +61,12 @@ describe('S-01-03 runtime config', () => {
     });
   });
 
-  describe('renderConfigError', () => {
+  describe('renderStartupError', () => {
     it('shows an accessible message instead of a blank page, without error details', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const host = document.createElement('div');
 
-      renderConfigError(host, new ConfigLoadError('HTTP 404 at /config.json'));
+      renderStartupError(host, new ConfigLoadError('HTTP 404 at /config.json'));
 
       const alert = host.querySelector('[role="alert"]');
       expect(alert?.querySelector('h1')?.textContent).toBe('Configuration unavailable');

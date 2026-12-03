@@ -35,7 +35,7 @@ export function parseAppConfig(value: unknown): AppConfig {
   }
   const { apiBaseUrl, region, environment } = value as Record<string, unknown>;
   if (typeof apiBaseUrl !== 'string' || !isAllowedApiBaseUrl(apiBaseUrl)) {
-    throw new ConfigLoadError('config.json apiBaseUrl must be empty or an absolute https URL');
+    throw new ConfigLoadError('config.json apiBaseUrl must be empty, an https URL, or an http://localhost URL');
   }
   if (!isNonEmptyString(region) || !isNonEmptyString(environment)) {
     throw new ConfigLoadError('config.json region and environment are required');
@@ -61,18 +61,4 @@ export async function loadAppConfig(fetchFn: typeof fetch = fetch, url = '/confi
     throw new ConfigLoadError(`${url} is not valid JSON`, { cause: error });
   }
   return parseAppConfig(body);
-}
-
-/** Replaces the page with a static, accessible error. Error details go to the console only. */
-export function renderConfigError(target: HTMLElement, error: unknown): void {
-  console.error('TaskManager could not start', error);
-  const section = document.createElement('section');
-  section.setAttribute('role', 'alert');
-  section.style.cssText = 'font-family: sans-serif; max-width: 36rem; margin: 4rem auto; padding: 0 1rem;';
-  const heading = document.createElement('h1');
-  heading.textContent = 'Configuration unavailable';
-  const text = document.createElement('p');
-  text.textContent = 'TaskManager could not load its configuration. Please try again in a few minutes.';
-  section.append(heading, text);
-  target.replaceChildren(section);
 }
