@@ -14,6 +14,6 @@ argument-hint: PRD-XX
    - every requirement ID in the PRD is covered (coverage table at the bottom of the backlog),
    - no story > 3 points; each has a negative and an isolation criterion where relevant,
    - stories are ordered and dependencies point only backwards.
-5. Create branch `docs/plan-$ARGUMENTS`, commit `docs(backlog): plan $ARGUMENTS`, and (if `gh` is
-   authenticated) open a PR titled `[$ARGUMENTS] Backlog`. Set PRD status to `In delivery` only after merge.
+5. Create branch `docs/plan-$ARGUMENTS`, commit `docs(backlog): plan $ARGUMENTS`, push, and open a PR titled
+   `[$ARGUMENTS] Backlog` with the REST recipe in `docs/sdlc/github-rest.md` (skip the PR if there is no `origin`). Set PRD status to `In delivery` only after merge.
 6. Reply with: story count, total points, open questions needing a human answer.

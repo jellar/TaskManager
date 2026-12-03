@@ -41,8 +41,11 @@ Tick the story in `docs/backlog/PRD-XX.md`; update the design note if you diverg
 `docs/architecture/data-inventory.md` for new personal data.
 
 ## 8. Pull request
-Push `git push -u origin HEAD` and open a PR with `gh pr create` using `.github/pull_request_template.md`:
-title `[$ARGUMENTS] <story title>`, body with summary, acceptance criteria checklist with test names,
-verification report, assumptions, `Closes #<issue>`. Never merge it yourself.
+Push with `git push -u origin HEAD`. Write the PR body to a temp file from `.github/pull_request_template.md`
+(summary, acceptance criteria checklist with test names, verification report, assumptions, `Closes #<issue>` —
+the issue number is in the backlog story block), then open the PR with the REST recipe in
+`docs/sdlc/github-rest.md` (`gh api "repos/$REPO/pulls" … -F body=@<file>`; `gh pr create` does not work in cloud
+sessions). Title: `[$ARGUMENTS] <story title>`. Move the issue label `status:ready` → `status:in-progress`.
+Never merge it yourself.
 
 Reply with the PR link, what was built, and any assumptions the human must confirm.
