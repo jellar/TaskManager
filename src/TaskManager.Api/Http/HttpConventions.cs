@@ -51,9 +51,10 @@ internal static class HttpConventions
     public static WebApplication UseHttpConventions(this WebApplication app)
     {
         app.UseMiddleware<CorrelationIdMiddleware>();
+        // CORS before the exception handler so error responses stay readable by the SPA.
+        app.UseCors(SpaCorsPolicy);
         app.UseExceptionHandler();
         app.UseStatusCodePages();
-        app.UseCors(SpaCorsPolicy);
         return app;
     }
 }

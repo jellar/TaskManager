@@ -219,6 +219,31 @@ public sealed class ApiConventionsTests(WebApplicationFactory<Program> factory)
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
 
+    [Fact]
+    public async Task Should_KeepCorsHeaders_When_RequestFailsWith500()
+    {
+        using var cors = Production().WithWebHostBuilder(b => b.UseSetting("Cors:AllowedOrigins:0", "https://app.example.test"));
+        using var client = cors.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/__throw", UriKind.Relative));
+        request.Headers.Add("Origin", "https://app.example.test");
+
+        using var response = await client.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("https://app.example.test", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.True(response.Headers.Contains(CorrelationHeader));
+    }
+
+    [Theory]
+    [InlineData("abc-123", true)]
+    [InlineData("abc\n", false)]
+    [InlineData("abc\r\n", false)]
+    [InlineData("", false)]
+    public void Should_AcceptOnlyStrictCorrelationIds(string candidate, bool expected)
+    {
+        Assert.Equal(expected, TaskManager.Api.Http.CorrelationIdMiddleware.IsValid(candidate));
+    }
+
     // --- helpers -----------------------------------------------------------------------
 
     private static HttpRequestMessage Preflight(string origin)

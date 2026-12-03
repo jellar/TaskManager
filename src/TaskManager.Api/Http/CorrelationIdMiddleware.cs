@@ -15,7 +15,7 @@ internal sealed partial class CorrelationIdMiddleware(RequestDelegate next, ILog
     public async Task InvokeAsync(HttpContext context)
     {
         var incoming = context.Request.Headers[HeaderName];
-        var id = incoming.Count == 1 && SafeId().IsMatch(incoming[0]!) ? incoming[0]! : Guid.NewGuid().ToString();
+        var id = incoming.Count == 1 && IsValid(incoming[0]!) ? incoming[0]! : Guid.NewGuid().ToString();
 
         context.Items[ItemKey] = id;
         // OnStarting survives the exception handler clearing the response headers.
@@ -34,6 +34,8 @@ internal sealed partial class CorrelationIdMiddleware(RequestDelegate next, ILog
 
     public static string? Get(HttpContext context) => context.Items[ItemKey] as string;
 
-    [GeneratedRegex("^[A-Za-z0-9-]{1,64}$", RegexOptions.CultureInvariant)]
+    internal static bool IsValid(string candidate) => SafeId().IsMatch(candidate);
+
+    [GeneratedRegex(@"\A[A-Za-z0-9-]{1,64}\z", RegexOptions.CultureInvariant)]
     private static partial Regex SafeId();
 }
