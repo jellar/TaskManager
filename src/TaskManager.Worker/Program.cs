@@ -1,10 +1,16 @@
+using TaskManager.Infrastructure.Health;
 using TaskManager.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+builder.Services.AddHealthChecks().AddSqlReadinessCheck();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<HeartbeatService>();
 
 var app = builder.Build();
+
+// Health endpoints only: Container Apps probes need HTTP even though the Worker has no API.
+app.MapDefaultEndpoints();
 
 await app.RunAsync();

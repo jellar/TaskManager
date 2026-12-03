@@ -3,8 +3,12 @@ using Scalar.AspNetCore;
 using TaskManager.Api.Configuration;
 using TaskManager.Api.Endpoints;
 using TaskManager.Api.Http;
+using TaskManager.Infrastructure.Health;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+builder.Services.AddHealthChecks().AddSqlReadinessCheck();
 
 var stampOptions = builder.Services
     .AddOptions<StampOptions>()
@@ -21,6 +25,8 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTyp
 var app = builder.Build();
 
 app.UseHttpConventions();
+
+app.MapDefaultEndpoints();
 
 app.MapOpenApi();
 if (app.Environment.IsDevelopment())
