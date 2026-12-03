@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: evals
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Skip until eval runner exists (S-08-xx)
         if: hashFiles('evals/TaskManager.Evals/*.csproj') == ''
         run: echo "::notice::Eval runner not created yet - skipped."

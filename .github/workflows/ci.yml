@@ -16,7 +16,7 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Skip until solution exists (S-01-01)
         if: hashFiles('TaskManager.sln') == ''
         run: echo "::notice::TaskManager.sln not found yet - backend checks skipped."
@@ -48,7 +48,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Skip until Angular app exists (S-01-02)
         if: hashFiles('web/package.json') == ''
         working-directory: .

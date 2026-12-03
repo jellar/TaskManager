@@ -28,7 +28,7 @@ jobs:
       - name: Skip when no Claude token is configured
         if: env.HAS_CLAUDE_TOKEN != 'true'
         run: echo "::warning::Add repository secret CLAUDE_CODE_OAUTH_TOKEN (from 'claude setup-token') to enable Claude review."
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: env.HAS_CLAUDE_TOKEN == 'true'
         with:
           fetch-depth: 0

@@ -29,7 +29,7 @@ jobs:
       AZURE_ENV_NAME: tm-${{ inputs.environment }}-${{ inputs.region }}
       AZURE_LOCATION: ${{ inputs.region }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Skip until azd project exists (S-01-0x)
         if: hashFiles('azure.yaml') == ''
         run: echo "::notice::azure.yaml not found yet - nothing to deploy."
