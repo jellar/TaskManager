@@ -47,7 +47,7 @@ starts from the same structure and quality bar.
 
 **Notes:** Project references: Api/Worker → Infrastructure → Domain. No EF Core yet (S-01-05). No Aspire yet (S-01-04).
 
-### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: Ready`
+### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.4 · **Depends on:** S-01-01 · **Issue:** #8
 

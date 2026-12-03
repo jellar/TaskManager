@@ -1,15 +1,32 @@
+using FluentValidation;
+using Scalar.AspNetCore;
 using TaskManager.Api.Configuration;
 using TaskManager.Api.Endpoints;
+using TaskManager.Api.Http;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services
+var stampOptions = builder.Services
     .AddOptions<StampOptions>()
     .BindConfiguration(StampOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
+    .ValidateDataAnnotations();
+if (!BuildTimeOpenApi.IsGeneratingDocument)
+{
+    stampOptions.ValidateOnStart();
+}
+
+builder.Services.AddHttpConventions();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 
 var app = builder.Build();
+
+app.UseHttpConventions();
+
+app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    app.MapScalarApiReference();
+}
 
 app.MapGroup("/api/v1").MapEndpointGroups(typeof(Program).Assembly);
 

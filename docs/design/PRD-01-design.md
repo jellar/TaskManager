@@ -263,6 +263,10 @@ cancellation) — Web SDK so it can expose health endpoints later. Tests: unit t
 `WebApplicationFactory` smoke test for ping (moves into IntegrationTests in S-01-05). CI backend job becomes active.
 
 ### S-01-02 API conventions
+*As built:* echo lives in its own slice `Features/Platform/Echo`; endpoints are tagged per area (`Platform`); the build-time
+document needs `--openapi-version OpenApi3_0` in the csproj (the runtime option does not apply to it) and the app skips
+`ValidateOnStart` while `GetDocument.Insider` generates it; CORS origins are read through `CorsOptions` so per-stamp and
+test configuration apply.
 Add `IEndpointGroup` + scanner, ProblemDetails customisation, `ValidationFilter<T>`, `CorrelationIdMiddleware`, OpenAPI 3.0 +
 build-time doc, Scalar in Development, CORS policy from config. Tests: 404 problem+json shape; thrown exception →
 500 problem+json without stack trace (Production env in factory); echo validation 400; correlation header echo, generation and
