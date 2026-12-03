@@ -12,7 +12,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 
 ## Delivery order
 - [x] S-01-01 Backend solution skeleton (2) — in review
-- [ ] S-01-03 Angular workspace and app shell (3) — no dependency; can run in parallel with S-01-01
+- [x] S-01-03 Angular workspace and app shell (3) — in review
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
 - [ ] S-01-04 Aspire local stack and service defaults (3) — depends on S-01-01, S-01-03
 - [ ] S-01-05 EF Core baseline and integration test harness (3) — depends on S-01-02
@@ -71,7 +71,7 @@ API documentation, so that clients can be generated and failures are predictable
 Built-in `Microsoft.AspNetCore.OpenApi`; FluentValidation via an endpoint filter. Asp.Versioning only if the
 design needs header/query versioning beyond the URL prefix.
 
-### S-01-03 — Angular workspace and app shell  `size: 3`  `status: Ready`
+### S-01-03 — Angular workspace and app shell  `size: 3`  `status: In review`
 
 **Requirement(s):** FR-01.2 · **Depends on:** none · **Issue:** #—
 
