@@ -9,7 +9,8 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- No InvariantGlobalization: Microsoft.Data.SqlClient throws NotSupportedException in invariant mode
+         (found in S-01-04). Container images must include ICU (S-01-09: use the chiseled "-extra" variant). -->
     <Deterministic>true</Deterministic>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>

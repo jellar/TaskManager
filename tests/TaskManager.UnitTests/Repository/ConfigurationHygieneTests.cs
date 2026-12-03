@@ -23,6 +23,22 @@ public sealed class ConfigurationHygieneTests
         Assert.Empty(offenders);
     }
 
+    [Theory]
+    [InlineData("TaskManager.Api")]
+    [InlineData("TaskManager.Worker")]
+    public void Should_NotRunInGlobalizationInvariantMode_Because_SqlClientRequiresIcu(string app)
+    {
+        // Microsoft.Data.SqlClient throws "Globalization Invariant Mode is not supported" (found in S-01-04).
+        var path = Path.Combine(AppContext.BaseDirectory, $"{app}.runtimeconfig.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+
+        var options = doc.RootElement.GetProperty("runtimeOptions");
+        var invariant = options.TryGetProperty("configProperties", out var props)
+            && props.TryGetProperty("System.Globalization.Invariant", out var value)
+            && value.GetBoolean();
+        Assert.False(invariant, $"{app} must not enable InvariantGlobalization");
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
