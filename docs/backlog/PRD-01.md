@@ -14,7 +14,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 - [x] S-01-01 Backend solution skeleton (2) — done (#1)
 - [x] S-01-03 Angular workspace and app shell (3) — done (#20)
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
-- [ ] S-01-04 Aspire local stack and service defaults (3) — depends on S-01-01, S-01-03
+- [x] S-01-04 Aspire local stack and service defaults (3) — in review
 - [ ] S-01-05 EF Core baseline and integration test harness (3) — depends on S-01-02
 - [ ] S-01-06 Architecture tests (2) — depends on S-01-05
 - [ ] S-01-07 Generated API client and end-to-end ping (2) — depends on S-01-02, S-01-04
@@ -91,7 +91,7 @@ stories have a consistent starting point.
 
 **Notes:** Unit test runner choice (Jest vs Vitest vs Karma) decided in design; `package-lock.json` committed.
 
-### S-01-04 — Aspire local stack and service defaults  `size: 3`  `status: Ready`
+### S-01-04 — Aspire local stack and service defaults  `size: 3`  `status: In review`
 
 **Requirement(s):** FR-01.3 · **Depends on:** S-01-01, S-01-03 · **Issue:** #10
 

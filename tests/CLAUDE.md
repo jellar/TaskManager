@@ -14,5 +14,7 @@
 - AI features: unit tests use a fake `IAiGateway`; quality is measured by `evals/`, not unit tests.
 - Architecture tests (NetArchTest): layer dependencies; `ITenantOwned` on tenant entities; no Azure OpenAI SDK
   outside `Infrastructure/Ai`; no `IgnoreQueryFilters` outside `Infrastructure/Admin`.
+- `tests/TaskManager.AppHostTests` checks the Aspire app model (resources, references, waits) without starting containers;
+  add an assertion there when you add a resource to `AppHost.cs`.
 - E2E (`tests/e2e`, Playwright): one spec per PRD journey; run with `--trace off` unless debugging.
 - Never delete or weaken a failing assertion to make CI pass — fix the code or ask.
