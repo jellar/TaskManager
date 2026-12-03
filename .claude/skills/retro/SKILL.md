@@ -6,9 +6,10 @@ argument-hint: "PRD-XX | incident description"
 
 # /retro $ARGUMENTS
 
-1. Gather evidence for the PRD's PRs (`gh pr list --search "PRD-XX OR S-XX- in:title" --state merged`):
-   review comments (`gh api repos/{owner}/{repo}/pulls/<n>/comments`), number of review rounds, CI failures,
-   reverted commits, escaped bugs (issues labelled `bug` referencing the stories).
+1. Gather evidence for the PRD's PRs using the REST recipes in `docs/sdlc/github-rest.md`: merged PRs whose title
+   starts with `[PRD-XX]` or `[S-XX-` ("List merged PRs"), their inline review comments and reviews (number of
+   rounds), CI check-runs on each head commit, reverted commits (`git log --grep=Revert`), and escaped bugs
+   (issues labelled `bug` mentioning the story IDs).
 2. Compute the metrics in `docs/sdlc/ai-sdlc.md` → "Metrics we track".
 3. Find patterns: repeated reviewer corrections, recurring test gaps, slow stages, unclear PRD sections.
 4. Propose at most 5 changes, each a concrete diff: a new rule line in `CLAUDE.md` / nested `CLAUDE.md`,

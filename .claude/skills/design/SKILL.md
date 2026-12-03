@@ -13,5 +13,5 @@ argument-hint: PRD-XX | S-XX-NN
 4. If the design changes the API, draft the OpenAPI delta in the design note (the code PR regenerates the spec).
 5. If any `CLAUDE.md` architecture rule would change, the architect drafts an ADR via `/new-adr` with status
    `Proposed`. Highlight it to the human — it blocks implementation until accepted.
-6. Commit on branch `docs/design-PRD-XX`, open a PR `[PRD-XX] Design`, and summarise key decisions and
-   risks in 5–10 bullets for the human reviewer.
+6. Commit on branch `docs/design-PRD-XX`, push, open a PR `[PRD-XX] Design` with the REST recipe in
+   `docs/sdlc/github-rest.md`, and summarise key decisions and risks in 5–10 bullets for the human reviewer.
