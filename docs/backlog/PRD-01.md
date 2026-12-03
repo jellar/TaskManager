@@ -13,7 +13,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 ## Delivery order
 - [x] S-01-01 Backend solution skeleton (2) — in review
 - [x] S-01-03 Angular workspace and app shell (3) — in review
-- [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
+- [x] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — in review
 - [ ] S-01-04 Aspire local stack and service defaults (3) — depends on S-01-01, S-01-03
 - [ ] S-01-05 EF Core baseline and integration test harness (3) — depends on S-01-02
 - [ ] S-01-06 Architecture tests (2) — depends on S-01-05
@@ -47,7 +47,7 @@ starts from the same structure and quality bar.
 
 **Notes:** Project references: Api/Worker → Infrastructure → Domain. No EF Core yet (S-01-05). No Aspire yet (S-01-04).
 
-### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: Ready`
+### S-01-02 — API conventions: problem+json, OpenAPI, versioning, correlation IDs  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.4 · **Depends on:** S-01-01 · **Issue:** #—
 
