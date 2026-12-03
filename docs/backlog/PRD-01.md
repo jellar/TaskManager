@@ -169,6 +169,8 @@ never drift.
 3. Given the Home page, when it loads with the API running, then it shows "API status: ok" using the generated client;
    when the API is down, then it shows an error state with retry (component tests for both).
 4. Given a Playwright smoke test `tests/e2e/S-01-07 ping.spec.ts`, when run against the local stack, then it passes.
+   The e2e suite also runs axe with `color-contrast` enabled on the shell in **both** `light` and `dark` colour
+   schemes (0 serious/critical) — the browser check S-01-03 could not do in jsdom (S-01-03 review).
 5. Given CI, when this PR is reviewed, then the PR description contains the exact `ci.yml` step to run
    `npm run api:check` (`.github/workflows/` is human-owned) — the human applies it.
 
