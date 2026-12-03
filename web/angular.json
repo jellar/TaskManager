@@ -94,8 +94,8 @@
             "lintFilePatterns": [
               "src/**/*.ts",
               "src/**/*.html",
-    "scripts/**/*.mjs",
-    "proxy.conf.mjs"
+              "scripts/**/*.mjs",
+              "proxy.conf.mjs"
             ]
           }
         }
