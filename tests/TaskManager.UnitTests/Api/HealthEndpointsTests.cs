@@ -9,6 +9,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace TaskManager.UnitTests.Api;
 
 [Trait("Story", "S-01-04")]
+[Collection(SerialWebHostTests.Name)]
 public sealed class HealthEndpointsTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

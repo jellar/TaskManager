@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace TaskManager.UnitTests.Worker;
 
 [Trait("Story", "S-01-04")]
+[Collection(SerialWebHostTests.Name)]
 public sealed class WorkerHealthTests(WebApplicationFactory<worker::Program> factory)
     : IClassFixture<WebApplicationFactory<worker::Program>>
 {

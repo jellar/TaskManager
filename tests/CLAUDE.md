@@ -6,6 +6,8 @@
 - Async tests pass `TestContext.Current.CancellationToken`. `BackgroundService.ExecuteAsync` runs on a background thread
   since .NET 10 — wait for an observable signal (log, state) instead of assuming it ran inside `StartAsync`.
 - Tag every test: `[Trait("Story","S-XX-NN")]`. Isolation tests also `[Trait("Category","Isolation")]`.
+- Every test class that starts a `WebApplicationFactory` gets `[Collection(SerialWebHostTests.Name)]` (no parallel
+  host builds; concurrent factories can swap configuration).
 - Integration tests: `WebApplicationFactory<Program>` + Testcontainers `MsSqlContainer` (one per collection),
   Respawn to reset data. Use the `TestTenants` fixture that seeds **Tenant A** and **Tenant B** with users per role.
 - For every endpoint on tenant data, add isolation tests: tenant B user gets **404** for read/update/delete of
