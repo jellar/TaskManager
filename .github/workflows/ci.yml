@@ -36,7 +36,7 @@ jobs:
       - name: Test (unit, integration, isolation, architecture)
         if: hashFiles('TaskManager.sln') != ''
         run: dotnet test --solution TaskManager.sln --no-build -c Release --results-directory TestResults --report-xunit-trx
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && hashFiles('TaskManager.sln') != ''
         with:
           name: backend-test-results
