@@ -52,11 +52,12 @@ approval, PR merge, production deploy.
 
 ## Commands
 
-These are created by story S-01-01 (PRD-01). Until then, the folders contain only READMEs.
+The .NET solution exists since S-01-01; the Aspire AppHost arrives in S-01-04 and the Angular app in S-01-03.
 
 ```bash
 dotnet build TaskManager.sln
-dotnet test TaskManager.sln
+dotnet test --solution TaskManager.sln             # Microsoft.Testing.Platform runner (global.json)
+dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"
 dotnet format TaskManager.sln --verify-no-changes
 dotnet run --project src/TaskManager.AppHost          # full local stack via Aspire
 cd web && npm ci && npm run lint && npm test && npm run build

@@ -22,8 +22,9 @@ Multi-tenant, AI-assisted work tracker (JIRA-like) on **C#/.NET 10, Angular 22 a
 ## Getting started
 
 1. **Push to GitHub** and protect `main`: require PRs, the `CI` checks and 1 approval; disallow force-push.
-2. **Install the Claude GitHub App** (run `/install-github-app` in Claude Code, or install it from GitHub) and add
-   the repository secret `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`).
+2. **Install the Claude GitHub App** (https://github.com/apps/claude) and add the repository secret
+   `CLAUDE_CODE_OAUTH_TOKEN` — run `claude setup-token` locally with a Claude Pro/Max subscription. Do not set
+   `ANTHROPIC_API_KEY` as well (it takes precedence and bills the API). Optional: repository variable `CLAUDE_MODEL`.
 3. **Approve PRD-01**: review `docs/prd/PRD-01-platform-foundation.md`, set `Status | Approved`, commit.
 4. In the repo root run Claude Code and start delivery:
 
