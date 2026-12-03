@@ -221,6 +221,8 @@ every merged story can be verified in Azure.
 Set `Stamp__Region` and `AllowedHosts` (the API ingress FQDN) on each container app — base config has no region and
 allows only `localhost` (S-01-01 review). Container Apps HTTP probes must send an allowed `Host` header (probe `httpHeaders`)
 or use TCP probes, otherwise host filtering returns 400 and the revision never becomes healthy.
+Runtime images must include ICU (`aspnet:10.0-noble-chiseled-extra`, not plain chiseled): SqlClient fails in
+globalization-invariant mode (found in S-01-04; guarded by `ConfigurationHygieneTests`).
 
 ### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
 

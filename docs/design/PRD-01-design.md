@@ -55,8 +55,8 @@ infra/
 ```
 
 **Build rules (`Directory.Build.props`):** `TargetFramework net10.0`, `Nullable enable`, `ImplicitUsings enable`,
-`TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`,
-`InvariantGlobalization true`. `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
+`TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`.
+**Not** `InvariantGlobalization`: Microsoft.Data.SqlClient throws in invariant mode (found in S-01-04). `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
 
 **Data:** `TaskManagerDbContext` with no entities and a baseline migration `<ts>_S-01-05_Baseline`. Connection:
 - Local: Aspire SQL Server resource reference (`ConnectionStrings:taskmanager`).
@@ -175,7 +175,7 @@ Migration rule added to `src/CLAUDE.md`: migrations must be backward compatible 
 
 | Service | project | language | host | Build |
 | --- | --- | --- | --- | --- |
-| api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0` runtime, non-root) |
+| api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0-noble-chiseled-extra` runtime — includes ICU, required by SqlClient — non-root) |
 | worker | `src/TaskManager.Worker` | docker | containerapp | `src/TaskManager.Worker/Dockerfile` |
 | migrator | `src/TaskManager.Migrator` | docker | containerapp* | image only; referenced by the api init container |
 | web | `web` | js | staticwebapp | `npm ci && npm run build`, `dist: dist/web/browser` |
