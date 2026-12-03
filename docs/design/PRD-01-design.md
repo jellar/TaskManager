@@ -108,6 +108,11 @@ None in PRD-01. Service Bus namespace and the Worker host exist so PRD-03/07 can
 - **Local dev:** `proxy.conf.js` reads Aspire-injected `services__api__https__0` / `services__api__http__0` and proxies `/api`
   and `/health`, so no CORS is needed locally. Local `config.json` sets `apiBaseUrl: ""` (same origin through the proxy).
 - **Tests:** Vitest + Angular Testing Library for shell, home states and not-found; axe check on the shell (0 serious/critical).
+- **As built in S-01-03:** zoneless is the Angular 22 default (no `provideZonelessChangeDetection()` call, no zone.js);
+  the root providers come from `createAppConfig(config)` after `loadAppConfig()`; the correlation-ID interceptor is
+  deferred to S-01-07 (first API call). Fonts are self-hosted (`@fontsource/roboto`) and icons are inline SVG — no
+  Google Fonts/CDN requests (residency). Production builds disable critical-CSS inlining so a strict CSP needs no
+  `unsafe-inline` script. Colour contrast is checked with axe in Chromium (jsdom cannot compute it).
 
 ## 6. Infrastructure and deployment (S-01-08, S-01-09, S-01-10)
 
@@ -263,7 +268,7 @@ build-time doc, Scalar in Development, CORS policy from config. Tests: 404 probl
 500 problem+json without stack trace (Production env in factory); echo validation 400; correlation header echo, generation and
 rejection of invalid values; OpenAPI doc contains `/api/v1/ping`.
 
-### S-01-03 Angular workspace and app shell — blocked until ADR-0007 is accepted
+### S-01-03 Angular workspace and app shell
 `ng new web --routing --style=scss --ssr=false` (Angular 22), add Material, ESLint (`@angular-eslint`), Vitest builder.
 Implement §5 bootstrap, shell, home (static placeholder until S-01-07), not-found, themes. Add `public/config.json` for local
 dev. Tests: shell renders nav + header; not-found route; axe on shell; config-failure rendering of `main.ts` helper (pure

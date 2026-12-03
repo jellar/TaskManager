@@ -12,3 +12,7 @@
   controls and thumbs up/down feedback. Never auto-save AI output.
 - Tests: Vitest (Angular CLI unit-test builder) + Angular Testing Library; `data-testid` attributes for Playwright.
 - No new UI library without an ADR; use Angular Material + CDK.
+- No third-party CDNs or font/icon services (EU/UK residency, GDPR): fonts via `@fontsource/*` in `angular.json`
+  styles; icons as inline SVG with `aria-hidden="true"` inside a labelled button. Keep CSP-friendly: no inline
+  scripts or `on*` attributes (critical-CSS inlining is off in production).
+- Runtime config comes from `/config.json` via `APP_CONFIG` (`core/config/app-config.ts`); never hardcode API URLs.
