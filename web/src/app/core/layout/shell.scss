@@ -1,0 +1,29 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.product-name {
+  font: var(--mat-sys-title-large);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.shell-body {
+  flex: 1 1 auto;
+}
+
+mat-sidenav {
+  width: 15rem;
+}
+
+.shell-main {
+  padding: 1.5rem;
+}
+
+.shell-header {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}

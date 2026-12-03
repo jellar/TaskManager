@@ -35,7 +35,7 @@ jobs:
         run: dotnet build TaskManager.sln --no-restore -c Release -warnaserror
       - name: Test (unit, integration, isolation, architecture)
         if: hashFiles('TaskManager.sln') != ''
-        run: dotnet test TaskManager.sln --no-build -c Release --logger trx --results-directory TestResults
+        run: dotnet test --solution TaskManager.sln --no-build -c Release --results-directory TestResults --report-xunit-trx
       - uses: actions/upload-artifact@v4
         if: always() && hashFiles('TaskManager.sln') != ''
         with:
@@ -69,7 +69,8 @@ jobs:
         run: npm run build
 
   traceability:
-    if: github.event_name == 'pull_request'
+    # Dependabot titles ("chore(deps): Bump ...") are generated and not tied to a story.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: PR title references a story, PRD or chore
