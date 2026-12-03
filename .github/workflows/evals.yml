@@ -25,7 +25,7 @@ jobs:
       - name: Skip until eval runner exists (S-08-xx)
         if: hashFiles('evals/TaskManager.Evals/*.csproj') == ''
         run: echo "::notice::Eval runner not created yet - skipped."
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: hashFiles('evals/TaskManager.Evals/*.csproj') != ''
         with:
           dotnet-version: '10.0.x'

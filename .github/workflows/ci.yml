@@ -20,7 +20,7 @@ jobs:
       - name: Skip until solution exists (S-01-01)
         if: hashFiles('TaskManager.sln') == ''
         run: echo "::notice::TaskManager.sln not found yet - backend checks skipped."
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: hashFiles('TaskManager.sln') != ''
         with:
           dotnet-version: '10.0.x'
