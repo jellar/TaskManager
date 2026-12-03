@@ -1,6 +1,7 @@
 # Lets you delegate work from GitHub: comment "@claude implement S-03-02 following /implement-story"
 # on an issue or PR. Claude Code runs with this repo's CLAUDE.md, skills and subagents.
-# Requires repository secret ANTHROPIC_API_KEY (or switch to claude_code_oauth_token).
+# Authenticates with a Claude Pro/Max subscription token: repository secret CLAUDE_CODE_OAUTH_TOKEN
+# (from `claude setup-token`). Optional repository variable CLAUDE_MODEL picks the model.
 name: Claude Code
 
 on:
@@ -16,10 +17,11 @@ on:
 jobs:
   claude:
     if: |
+      github.actor != 'dependabot[bot]' && (
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -41,8 +43,9 @@ jobs:
       - name: Run Claude Code
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
           claude_args: |
+            ${{ vars.CLAUDE_MODEL && format('--model {0}', vars.CLAUDE_MODEL) || '' }}
             --permission-mode acceptEdits
             --allowedTools "Bash(dotnet:*),Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue:*),Bash(gh pr:*)"

@@ -68,8 +68,11 @@ claude                       # in the repo root
 
 - Comment `@claude implement S-03-02 following /implement-story` on the story issue — the
   `claude.yml` workflow runs Claude Code, which pushes a `claude/…` branch and opens a PR.
-- Every PR gets an automatic Claude review from `claude-review.yml`.
-- Required secret: `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`) in the repo settings.
+- `claude-review.yml` reviews each PR when it is opened, marked ready or reopened (not on every push; docs-only and
+  Dependabot PRs are skipped). For a fresh review after new pushes, comment `@claude review this PR`.
+- Authentication: repository secret `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (Claude Pro/Max subscription;
+  usage counts against the subscription, no API billing). Optional repository variable `CLAUDE_MODEL` picks the model.
+  Do not also set `ANTHROPIC_API_KEY`: it would take precedence and bill the API.
 
 ## Quality gates in CI
 

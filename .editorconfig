@@ -17,3 +17,7 @@ dotnet_diagnostic.CA2007.severity = none
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Test naming convention Should_<Outcome>_When_<Condition> (tests/CLAUDE.md) uses underscores.
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none

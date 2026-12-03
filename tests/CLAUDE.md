@@ -1,6 +1,10 @@
 # Testing conventions (tests/)
 
-- xUnit v3, FluentAssertions-style assertions (or Shouldly), naming `Should_<Outcome>_When_<Condition>`.
+- xUnit v3 on Microsoft.Testing.Platform (opted in via `global.json`): run `dotnet test --solution TaskManager.sln`;
+  filter with `--filter-trait "Category=Isolation"`; TRX via `--report-xunit-trx`. No `Microsoft.NET.Test.Sdk`/VSTest.
+- Plain xUnit `Assert` (no assertion library until needed); naming `Should_<Outcome>_When_<Condition>` (CA1707 is off for `tests/`).
+- Async tests pass `TestContext.Current.CancellationToken`. `BackgroundService.ExecuteAsync` runs on a background thread
+  since .NET 10 — wait for an observable signal (log, state) instead of assuming it ran inside `StartAsync`.
 - Tag every test: `[Trait("Story","S-XX-NN")]`. Isolation tests also `[Trait("Category","Isolation")]`.
 - Integration tests: `WebApplicationFactory<Program>` + Testcontainers `MsSqlContainer` (one per collection),
   Respawn to reset data. Use the `TestTenants` fixture that seeds **Tenant A** and **Tenant B** with users per role.
