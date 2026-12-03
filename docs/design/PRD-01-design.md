@@ -19,7 +19,7 @@ patch when each story is implemented:
 | Aspire | 13.x | Packages `Aspire.Hosting.*`; JavaScript hosting is `Aspire.Hosting.JavaScript` (renamed from `NodeJs` in 13.0) |
 | EF Core | 10.0.x | SQL Server provider; EF 9+ migration locking makes concurrent `Migrate()` safe |
 | Angular / Material | 22.x **[Decision: ADR-0007]** | Angular 20 left LTS on 2026-11-28 |
-| Unit tests | xUnit v3; Vitest (Angular CLI builder) | |
+| Unit tests | xUnit v3 on Microsoft.Testing.Platform; Vitest (Angular CLI builder) | MTP opted in via `global.json` (required by .NET 10 SDK for xUnit v3) — S-01-01 |
 | Integration tests | Testcontainers.MsSql, Respawn | SQL Server 2022 image |
 | Architecture tests | NetArchTest.Rules | Fallback ArchUnitNET if it fails on .NET 10 assemblies |
 | API docs | Microsoft.AspNetCore.OpenApi + Microsoft.Extensions.ApiDescription.Server; Scalar (dev only) | |
@@ -35,7 +35,7 @@ src/
   TaskManager.AppHost/            Aspire orchestration (local only — not used for deployment) [S-01-04]
   TaskManager.ServiceDefaults/    OTel, health, resilience, service discovery            [S-01-04]
   TaskManager.Api/                Program.cs, Endpoints/ (IEndpointGroup), Features/, Infrastructure glue
-    Features/System/Ping/         PingEndpoint, EchoRequest, EchoValidator               [S-01-01/02]
+    Features/Platform/Ping/       PingEndpoint, EchoRequest, EchoValidator               [S-01-01/02]
     openapi/v1.json               generated at build                                     [S-01-02]
     Dockerfile                                                                       [S-01-09]
   TaskManager.Domain/             (empty marker types until PRD-02)
@@ -108,6 +108,11 @@ None in PRD-01. Service Bus namespace and the Worker host exist so PRD-03/07 can
 - **Local dev:** `proxy.conf.js` reads Aspire-injected `services__api__https__0` / `services__api__http__0` and proxies `/api`
   and `/health`, so no CORS is needed locally. Local `config.json` sets `apiBaseUrl: ""` (same origin through the proxy).
 - **Tests:** Vitest + Angular Testing Library for shell, home states and not-found; axe check on the shell (0 serious/critical).
+- **As built in S-01-03:** zoneless is the Angular 22 default (no `provideZonelessChangeDetection()` call, no zone.js);
+  the root providers come from `createAppConfig(config)` after `loadAppConfig()`; the correlation-ID interceptor is
+  deferred to S-01-07 (first API call). Fonts are self-hosted (`@fontsource/roboto`) and icons are inline SVG — no
+  Google Fonts/CDN requests (residency). Production builds disable critical-CSS inlining so a strict CSP needs no
+  `unsafe-inline` script. Colour contrast is checked with axe in Chromium (jsdom cannot compute it).
 
 ## 6. Infrastructure and deployment (S-01-08, S-01-09, S-01-10)
 
@@ -253,17 +258,21 @@ sequenceDiagram
 
 ### S-01-01 Backend solution skeleton
 Create the solution and projects in §2 (AppHost/ServiceDefaults/Migrator come later). `Program.cs` minimal; `PingEndpoint`
-in `Features/System/Ping`. Worker = `Microsoft.NET.Sdk.Web` with `HeartbeatService : BackgroundService` (logs start, honours
+in `Features/Platform/Ping` (not `System`, which would shadow the `System` namespace). Worker = `Microsoft.NET.Sdk.Web` with `HeartbeatService : BackgroundService` (logs start, honours
 cancellation) — Web SDK so it can expose health endpoints later. Tests: unit test for `HeartbeatService` cancellation;
 `WebApplicationFactory` smoke test for ping (moves into IntegrationTests in S-01-05). CI backend job becomes active.
 
 ### S-01-02 API conventions
+*As built:* echo lives in its own slice `Features/Platform/Echo`; endpoints are tagged per area (`Platform`); the build-time
+document needs `--openapi-version OpenApi3_0` in the csproj (the runtime option does not apply to it) and the app skips
+`ValidateOnStart` while `GetDocument.Insider` generates it; CORS origins are read through `CorsOptions` so per-stamp and
+test configuration apply.
 Add `IEndpointGroup` + scanner, ProblemDetails customisation, `ValidationFilter<T>`, `CorrelationIdMiddleware`, OpenAPI 3.0 +
 build-time doc, Scalar in Development, CORS policy from config. Tests: 404 problem+json shape; thrown exception →
 500 problem+json without stack trace (Production env in factory); echo validation 400; correlation header echo, generation and
 rejection of invalid values; OpenAPI doc contains `/api/v1/ping`.
 
-### S-01-03 Angular workspace and app shell — blocked until ADR-0007 is accepted
+### S-01-03 Angular workspace and app shell
 `ng new web --routing --style=scss --ssr=false` (Angular 22), add Material, ESLint (`@angular-eslint`), Vitest builder.
 Implement §5 bootstrap, shell, home (static placeholder until S-01-07), not-found, themes. Add `public/config.json` for local
 dev. Tests: shell renders nav + header; not-found route; axe on shell; config-failure rendering of `main.ts` helper (pure

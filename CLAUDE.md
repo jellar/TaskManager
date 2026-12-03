@@ -16,6 +16,7 @@ area-specific rules.
 | Feature designs | `docs/design/PRD-XX-design.md` |
 | Architecture and decisions | `docs/architecture/architecture.md`, `docs/architecture/adr/` |
 | Templates | `docs/templates/` |
+| GitHub calls (PRs, issues, labels) — REST only | `docs/sdlc/github-rest.md` |
 
 If code and docs disagree, stop and flag it. Do not silently pick one.
 
@@ -51,11 +52,12 @@ approval, PR merge, production deploy.
 
 ## Commands
 
-These are created by story S-01-01 (PRD-01). Until then, the folders contain only READMEs.
+The .NET solution exists since S-01-01; the Aspire AppHost arrives in S-01-04 and the Angular app in S-01-03.
 
 ```bash
 dotnet build TaskManager.sln
-dotnet test TaskManager.sln
+dotnet test --solution TaskManager.sln             # Microsoft.Testing.Platform runner (global.json)
+dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"
 dotnet format TaskManager.sln --verify-no-changes
 dotnet run --project src/TaskManager.AppHost          # full local stack via Aspire
 cd web && npm ci && npm run lint && npm test && npm run build
@@ -95,4 +97,6 @@ Always run build + tests for every area you touched before declaring a task done
 - **Learn:** when a reviewer corrects a repeated mistake, propose a one-line rule for this file or a nested
   `CLAUDE.md` in the PR (via `/retro`).
 - Do not add new dependencies (NuGet/npm) without noting why in the PR.
+- Use GitHub only through `gh api` REST calls (`docs/sdlc/github-rest.md`); `gh pr`/`gh issue` use GraphQL,
+  which cloud sessions block.
 - Do not put model names or vendor model IDs in code comments, commits or PR text.
