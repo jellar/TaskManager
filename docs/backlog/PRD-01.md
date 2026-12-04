@@ -15,7 +15,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 - [x] S-01-03 Angular workspace and app shell (3) — done (#20)
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
 - [x] S-01-04 Aspire local stack and service defaults (3) — in review
-- [ ] S-01-05 EF Core baseline and integration test harness (3) — depends on S-01-02
+- [x] S-01-05 EF Core baseline and integration test harness (3) — in review
 - [ ] S-01-06 Architecture tests (2) — depends on S-01-05
 - [ ] S-01-07 Generated API client and end-to-end ping (2) — depends on S-01-02, S-01-04
 - [ ] S-01-08 Core infrastructure Bicep for one stamp (3) — no dependency
@@ -113,7 +113,7 @@ features end to end without Azure.
 
 **Notes:** Health endpoints exposed in all environments but excluded from auth. Aspire package/version choice in design.
 
-### S-01-05 — EF Core baseline and integration test harness  `size: 3`  `status: Ready`
+### S-01-05 — EF Core baseline and integration test harness  `size: 3`  `status: In review`
 
 **Requirement(s):** FR-01.7 · **Depends on:** S-01-02 · **Issue:** #11
 
@@ -121,7 +121,7 @@ features end to end without Azure.
 through the HTTP API, including the cross-tenant isolation tests that later PRDs require.
 
 **Acceptance criteria**
-1. Given `TaskManagerDbContext` in Infrastructure with an empty baseline migration `<ts>_S-01-05_Baseline`, when
+1. Given `TaskManagerDbContext` in Infrastructure with an empty baseline migration `<ts>_S01_05_Baseline`, when
    the API starts against a fresh SQL database (local stack), then the migration applies (dev only; production
    migrations run as a deploy step, S-01-09).
 2. Given `tests/TaskManager.IntegrationTests`, when tests run, then one SQL Server Testcontainer starts per test
@@ -129,7 +129,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 3. Given `ApiFactory : WebApplicationFactory<Program>`, when a test calls `GET /api/v1/ping`, then it gets 200.
 4. Given the `TestTenants` fixture, when a test requests `TenantA`/`TenantB` and a user per role, then it receives
    stable IDs and an authenticated `HttpClient` (test auth handler); real tenant seeding is wired in S-02-01.
-5. Given the `Isolation` trait, when `dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"` runs, then only isolation tests run
+5. Given the `Isolation` trait, when `dotnet test --project tests/TaskManager.IntegrationTests --filter-trait "Category=Isolation"` runs, then only isolation tests run
    (a sample placeholder test proves the filter).
 6. Given CI, when the backend job runs, then integration tests run in it and the whole job stays < 10 minutes.
 

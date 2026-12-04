@@ -57,8 +57,10 @@ Prerequisites: .NET 10 SDK, Node 22, Docker (for the local stack).
 ```bash
 dotnet build TaskManager.sln
 dotnet test --solution TaskManager.sln             # Microsoft.Testing.Platform runner (global.json)
-dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"
+dotnet test --project tests/TaskManager.IntegrationTests --filter-trait "Category=Isolation"   # needs Docker
 dotnet format TaskManager.sln --verify-no-changes
+dotnet tool restore && dotnet dotnet-ef migrations add S03_07_<Name> --project src/TaskManager.Infrastructure \
+  --startup-project src/TaskManager.Infrastructure --output-dir Persistence/Migrations
 dotnet run --project src/TaskManager.AppHost          # local stack: SQL, Azurite, Service Bus emulator, API, Worker, web on :4200
 cd web && npm ci && npm run lint && npm test && npm run build
 cd web && npx playwright test --trace off
