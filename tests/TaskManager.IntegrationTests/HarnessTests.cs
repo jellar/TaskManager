@@ -49,11 +49,19 @@ public sealed class HarnessTests(SqlServerFixture sql) : IAsyncLifetime
     public async Task Should_ResetData_BetweenTests()
     {
         await sql.ExecuteAsync("IF OBJECT_ID('dbo.HarnessProbe') IS NULL CREATE TABLE dbo.HarnessProbe (Id int NOT NULL)", Ct);
-        await sql.ExecuteAsync("INSERT INTO dbo.HarnessProbe (Id) VALUES (1)", Ct);
+        try
+        {
+            await sql.ExecuteAsync("INSERT INTO dbo.HarnessProbe (Id) VALUES (1)", Ct);
 
-        await sql.ResetAsync();
+            await sql.ResetAsync();
 
-        Assert.Equal([0], await sql.QueryAsync<int>("SELECT COUNT(*) FROM dbo.HarnessProbe", Ct));
+            Assert.Equal([0], await sql.QueryAsync<int>("SELECT COUNT(*) FROM dbo.HarnessProbe", Ct));
+        }
+        finally
+        {
+            // Leave the shared schema as migrations created it, so other tests do not depend on order.
+            await sql.ExecuteAsync("DROP TABLE IF EXISTS dbo.HarnessProbe", Ct);
+        }
     }
 
     [Fact]
