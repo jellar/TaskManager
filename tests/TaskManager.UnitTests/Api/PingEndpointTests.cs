@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 namespace TaskManager.UnitTests.Api;
 
 [Trait("Story", "S-01-01")]
+[Collection(SerialWebHostTests.Name)]
 public sealed class PingEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

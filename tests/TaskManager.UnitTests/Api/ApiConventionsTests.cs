@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Testing;
 namespace TaskManager.UnitTests.Api;
 
 [Trait("Story", "S-01-02")]
+[Collection(SerialWebHostTests.Name)]
 public sealed class ApiConventionsTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

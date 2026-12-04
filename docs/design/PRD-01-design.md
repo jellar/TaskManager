@@ -16,7 +16,7 @@ patch when each story is implemented:
 | Component | Version line | Notes |
 | --- | --- | --- |
 | .NET SDK / runtime | 10.0.x (LTS) | `global.json` `rollForward: latestFeature` |
-| Aspire | 13.x | Packages `Aspire.Hosting.*`; JavaScript hosting is `Aspire.Hosting.JavaScript` (renamed from `NodeJs` in 13.0) |
+| Aspire | 17.x (17.0.1) | `AddDotnetProject(name, path)` replaces `AddProject<T>`; JavaScript hosting via `Aspire.Hosting.JavaScript` — S-01-04 |
 | EF Core | 10.0.x | SQL Server provider; EF 9+ migration locking makes concurrent `Migrate()` safe |
 | Angular / Material | 22.x **[Decision: ADR-0007]** | Angular 20 left LTS on 2026-11-28 |
 | Unit tests | xUnit v3 on Microsoft.Testing.Platform; Vitest (Angular CLI builder) | MTP opted in via `global.json` (required by .NET 10 SDK for xUnit v3) — S-01-01 |
@@ -55,8 +55,8 @@ infra/
 ```
 
 **Build rules (`Directory.Build.props`):** `TargetFramework net10.0`, `Nullable enable`, `ImplicitUsings enable`,
-`TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`,
-`InvariantGlobalization true`. `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
+`TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`.
+**Not** `InvariantGlobalization`: Microsoft.Data.SqlClient throws in invariant mode (found in S-01-04). `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
 
 **Data:** `TaskManagerDbContext` with no entities and a baseline migration `<ts>_S-01-05_Baseline`. Connection:
 - Local: Aspire SQL Server resource reference (`ConnectionStrings:taskmanager`).
@@ -175,7 +175,7 @@ Migration rule added to `src/CLAUDE.md`: migrations must be backward compatible 
 
 | Service | project | language | host | Build |
 | --- | --- | --- | --- | --- |
-| api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0` runtime, non-root) |
+| api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0-noble-chiseled-extra` runtime — includes ICU, required by SqlClient — non-root) |
 | worker | `src/TaskManager.Worker` | docker | containerapp | `src/TaskManager.Worker/Dockerfile` |
 | migrator | `src/TaskManager.Migrator` | docker | containerapp* | image only; referenced by the api init container |
 | web | `web` | js | staticwebapp | `npm ci && npm run build`, `dist: dist/web/browser` |
@@ -279,6 +279,11 @@ dev. Tests: shell renders nav + header; not-found route; axe on shell; config-fa
 function test). CI frontend job becomes active.
 
 ### S-01-04 Aspire local stack
+*As built:* Aspire 17.0.1 (13.x was superseded) with `AddDotnetProject`; the web app runs on fixed port 4200 (matches
+Development CORS) via `npm start` → `scripts/start.mjs` honouring `PORT`, and `proxy.conf.mjs` forwards `/api`, `/health`,
+`/openapi` to the API. Readiness uses a plain `SqlReadinessCheck` (`Infrastructure/Health`) until S-01-05 swaps in an EF
+DbContext check. Service Bus emulator defines topic `domain-events`. Composition is covered by `tests/TaskManager.AppHostTests`
+(app model only, no containers); a full Docker run is a manual/PR check.
 AppHost: `AddSqlServer("sql").AddDatabase("taskmanager")` (persistent volume), `AddAzureStorage("storage").RunAsEmulator()`,
 `AddAzureServiceBus("messaging").RunAsEmulator()`, `AddProject<Api>().WithReference(db).WaitFor(db)`, Worker likewise,
 `AddJavaScriptApp("web", "../../web", "start")` with HTTP endpoint via `PORT` env and `.WithReference(api)` (confirm the exact

@@ -6,6 +6,8 @@
 - Async tests pass `TestContext.Current.CancellationToken`. `BackgroundService.ExecuteAsync` runs on a background thread
   since .NET 10 — wait for an observable signal (log, state) instead of assuming it ran inside `StartAsync`.
 - Tag every test: `[Trait("Story","S-XX-NN")]`. Isolation tests also `[Trait("Category","Isolation")]`.
+- Every test class that starts a `WebApplicationFactory` gets `[Collection(SerialWebHostTests.Name)]` (no parallel
+  host builds; concurrent factories can swap configuration).
 - Integration tests: `WebApplicationFactory<Program>` + Testcontainers `MsSqlContainer` (one per collection),
   Respawn to reset data. Use the `TestTenants` fixture that seeds **Tenant A** and **Tenant B** with users per role.
 - For every endpoint on tenant data, add isolation tests: tenant B user gets **404** for read/update/delete of
@@ -14,5 +16,7 @@
 - AI features: unit tests use a fake `IAiGateway`; quality is measured by `evals/`, not unit tests.
 - Architecture tests (NetArchTest): layer dependencies; `ITenantOwned` on tenant entities; no Azure OpenAI SDK
   outside `Infrastructure/Ai`; no `IgnoreQueryFilters` outside `Infrastructure/Admin`.
+- `tests/TaskManager.AppHostTests` checks the Aspire app model (resources, references, waits) without starting containers;
+  add an assertion there when you add a resource to `AppHost.cs`.
 - E2E (`tests/e2e`, Playwright): one spec per PRD journey; run with `--trace off` unless debugging.
 - Never delete or weaken a failing assertion to make CI pass — fix the code or ask.

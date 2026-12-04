@@ -2,6 +2,7 @@
   <!-- Web SDK so the Worker can expose health endpoints for Container Apps probes (S-01-04). -->
   <ItemGroup>
     <ProjectReference Include="..\TaskManager.Infrastructure\TaskManager.Infrastructure.csproj" />
+    <ProjectReference Include="..\TaskManager.ServiceDefaults\TaskManager.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TaskManager.UnitTests" />

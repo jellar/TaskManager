@@ -52,14 +52,14 @@ approval, PR merge, production deploy.
 
 ## Commands
 
-The .NET solution exists since S-01-01; the Aspire AppHost arrives in S-01-04 and the Angular app in S-01-03.
+Prerequisites: .NET 10 SDK, Node 22, Docker (for the local stack).
 
 ```bash
 dotnet build TaskManager.sln
 dotnet test --solution TaskManager.sln             # Microsoft.Testing.Platform runner (global.json)
 dotnet test --solution TaskManager.sln --filter-trait "Category=Isolation"
 dotnet format TaskManager.sln --verify-no-changes
-dotnet run --project src/TaskManager.AppHost          # full local stack via Aspire
+dotnet run --project src/TaskManager.AppHost          # local stack: SQL, Azurite, Service Bus emulator, API, Worker, web on :4200
 cd web && npm ci && npm run lint && npm test && npm run build
 cd web && npx playwright test --trace off
 ```
