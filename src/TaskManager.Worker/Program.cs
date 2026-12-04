@@ -1,10 +1,10 @@
-using TaskManager.Infrastructure.Health;
+using TaskManager.Infrastructure.Persistence;
 using TaskManager.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.Services.AddHealthChecks().AddSqlReadinessCheck();
+builder.Services.AddTaskManagerPersistence(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<HeartbeatService>();
 
