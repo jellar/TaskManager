@@ -26,8 +26,11 @@ public sealed class LayeringTests
     public void Should_OnlyReferenceAllowedProjects(string project)
     {
         var csproj = Path.Combine(Solution.Root, "src", project, $"{project}.csproj");
+        // Include only: Update/Remove items do not add references.
         var references = XDocument.Load(csproj).Descendants("ProjectReference")
-            .Select(r => Path.GetFileNameWithoutExtension(r.Attribute("Include")!.Value.Replace('\\', '/')))
+            .Select(r => r.Attribute("Include")?.Value)
+            .OfType<string>()
+            .Select(include => Path.GetFileNameWithoutExtension(include.Replace('\\', '/')))
             .ToList();
 
         var forbidden = references.Except(AllowedProjectReferences[project], StringComparer.Ordinal).ToList();
