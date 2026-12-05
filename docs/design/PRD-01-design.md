@@ -312,6 +312,11 @@ NetArchTest rules from AC1–AC2; source-scan test for `IgnoreQueryFilters(` out
 on a scratch change (output pasted, change not committed).
 
 ### S-01-07 Generated client and end-to-end ping
+*As built:* ng-openapi-gen 1.1 generates a functional client (`Api.invoke(fn)` + `fn/platform/ping`), used by the Home
+page through `resource()` with a 10 s `withTimeout` (the dev proxy can hold a dead-API request for minutes); the
+correlation-ID interceptor lands here. `tests/e2e` is its own npm package (spec files cannot resolve packages from
+`web/node_modules`); spec `s-01-07-ping.spec.ts` (no spaces). Initial bundle warning budget raised to 600 kB (Material
+baseline, 118 kB transfer); the 1 MB error budget is unchanged.
 ng-openapi-gen config + scripts (`api:generate`, `api:check`); home page uses `SystemService`; component tests for ok/error/retry.
 Playwright project in `tests/e2e` (`baseURL` from env, default local Aspire web URL), spec `S-01-07 ping.spec.ts`. PR body includes the
 `ci.yml` frontend step for `npm run api:check` for you to apply.
