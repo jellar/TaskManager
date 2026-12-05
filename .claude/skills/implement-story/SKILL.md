@@ -25,7 +25,7 @@ Write failing tests for each acceptance criterion (see `tests/CLAUDE.md`), tagge
 including authz and cross-tenant cases. Run them and confirm they fail for the right reason.
 
 ## 4. Implement
-Vertical slice: domain → infrastructure (EF config, migration `<Timestamp>_$ARGUMENTS_<Name>`) → API feature
+Vertical slice: domain → infrastructure (EF config, migration named with the story ID without hyphens, e.g. `S03_07_<Name>`, via `dotnet dotnet-ef` — see `src/CLAUDE.md`) → API feature
 folder → Angular feature. Follow nested CLAUDE.md rules. Commit in logical steps:
 `feat(<area>): <what> [$ARGUMENTS]`.
 

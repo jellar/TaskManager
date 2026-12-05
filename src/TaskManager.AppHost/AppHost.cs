@@ -17,6 +17,7 @@ var api = builder.AddDotnetProject("api", "../TaskManager.Api/TaskManager.Api.cs
     .WithReference(database).WaitFor(database)
     .WithReference(blobs)
     .WithReference(messaging)
+    .WithEnvironment("Database__MigrateOnStartup", "true")
     .WithHttpHealthCheck("/health/ready");
 
 builder.AddDotnetProject("worker", "../TaskManager.Worker/TaskManager.Worker.csproj")

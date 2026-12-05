@@ -58,7 +58,7 @@ infra/
 `TreatWarningsAsErrors true`, `AnalysisLevel latest-recommended`, `EnforceCodeStyleInBuild true`.
 **Not** `InvariantGlobalization`: Microsoft.Data.SqlClient throws in invariant mode (found in S-01-04). `Directory.Packages.props` uses `ManagePackageVersionsCentrally`.
 
-**Data:** `TaskManagerDbContext` with no entities and a baseline migration `<ts>_S-01-05_Baseline`. Connection:
+**Data:** `TaskManagerDbContext` with no entities and a baseline migration `<ts>_S01_05_Baseline` (C# names cannot contain hyphens). Connection:
 - Local: Aspire SQL Server resource reference (`ConnectionStrings:taskmanager`).
 - Azure: `Server=tcp:<server>.database.windows.net;Database=taskmanager;Authentication=Active Directory Managed Identity;User Id=<UAMI client id>;Encrypt=True`
   — no password exists anywhere. `EnableRetryOnFailure()` on.
@@ -281,8 +281,8 @@ function test). CI frontend job becomes active.
 ### S-01-04 Aspire local stack
 *As built:* Aspire 17.0.1 (13.x was superseded) with `AddDotnetProject`; the web app runs on fixed port 4200 (matches
 Development CORS) via `npm start` → `scripts/start.mjs` honouring `PORT`, and `proxy.conf.mjs` forwards `/api`, `/health`,
-`/openapi` to the API. Readiness uses a plain `SqlReadinessCheck` (`Infrastructure/Health`) until S-01-05 swaps in an EF
-DbContext check. Service Bus emulator defines topic `domain-events`. Composition is covered by `tests/TaskManager.AppHostTests`
+`/openapi` to the API. Readiness used a plain SQL check in S-01-04; S-01-05 replaced it with EF's
+`AddDbContextCheck` (still named `sql`). Service Bus emulator defines topic `domain-events`. Composition is covered by `tests/TaskManager.AppHostTests`
 (app model only, no containers); a full Docker run is a manual/PR check.
 AppHost: `AddSqlServer("sql").AddDatabase("taskmanager")` (persistent volume), `AddAzureStorage("storage").RunAsEmulator()`,
 `AddAzureServiceBus("messaging").RunAsEmulator()`, `AddProject<Api>().WithReference(db).WaitFor(db)`, Worker likewise,
@@ -293,6 +293,11 @@ only in Development) with `live`/`ready` tags; SQL check via `AddDbContextCheck`
 Tests: integration test for `/health/ready` 503 when the SQL check fails (fake check); manual cold-start timing recorded in PR.
 
 ### S-01-05 EF Core baseline and integration test harness
+*As built:* `AddTaskManagerPersistence` (SQL Server, retry on failure) plus EF `AddDbContextCheck` as the `sql`
+readiness check, replacing S-01-04's plain check. Dev migration on startup is opt-in via `Database:MigrateOnStartup`
+(the AppHost sets it), so `WebApplicationFactory` tests never migrate. Respawn 7 is skipped while the schema has no user
+tables. A test-only `/__test/whoami` endpoint proves the test authentication. `dotnet-ef` is a local tool
+(`dotnet-tools.json`).
 DbContext + baseline migration; dev-only auto-migrate. Tests project: `SqlServerFixture` (Testcontainers, collection fixture),
 `ApiFactory` replacing the connection string, Respawn checkpoint after each test, `TestAuthHandler` + `TestTenants`
 (stub IDs: TenantA/TenantB × OrgAdmin/ProjectAdmin/Member/Viewer → `CreateClientFor(tenant, role)` adds test headers).

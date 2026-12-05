@@ -3,12 +3,12 @@ using Scalar.AspNetCore;
 using TaskManager.Api.Configuration;
 using TaskManager.Api.Endpoints;
 using TaskManager.Api.Http;
-using TaskManager.Infrastructure.Health;
+using TaskManager.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.Services.AddHealthChecks().AddSqlReadinessCheck();
+builder.Services.AddTaskManagerPersistence(builder.Configuration);
 
 var stampOptions = builder.Services
     .AddOptions<StampOptions>()
@@ -23,6 +23,11 @@ builder.Services.AddHttpConventions();
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 
 var app = builder.Build();
+
+if (!BuildTimeOpenApi.IsGeneratingDocument)
+{
+    await app.Services.MigrateDatabaseIfEnabledAsync(app.Environment, app.Configuration);
+}
 
 app.UseHttpConventions();
 

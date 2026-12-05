@@ -18,9 +18,13 @@
 - Errors: return `TypedResults` / problem+json (`Results.Problem`, `ValidationProblem`). Not found across
   tenants = 404. Optimistic concurrency via `RowVersion` → ETag / `If-Match` → 412 on mismatch.
 - EF Core: configurations in `Infrastructure/Persistence/Configurations/*Configuration.cs`; migrations named
-  `<Timestamp>_<StoryId>_<Name>`; reads use `AsNoTracking()` and projections; lists are paginated (cursor).
+  `<Timestamp>_S03_07_<Name>` (story ID without hyphens — C# class names cannot contain them) in
+  `Infrastructure/Persistence/Migrations` (generated code; analyzers skip it); reads use `AsNoTracking()` and projections; lists are paginated (cursor).
 - Tenancy: inject `ITenantContext`; never accept `TenantId` from request bodies or routes.
 - Never enable `InvariantGlobalization` (SqlClient throws `NotSupportedException`); container images need ICU.
+- Persistence: register through `AddTaskManagerPersistence`; the "sql" readiness check is EF's `AddDbContextCheck`.
+  Migrations apply at startup only in Development with `Database:MigrateOnStartup=true` (set by the AppHost);
+  Azure stamps migrate through the migrator (S-01-09). Migrations must be backward compatible with the previous release.
 - Options pattern (`IOptions<T>` + `ValidateOnStart`) for config; secrets only from Key Vault via managed identity.
   Required settings have **no default in `appsettings.json`**; local defaults go in `appsettings.Development.json`, so a
   misconfigured stamp fails at startup instead of running with a dev value.
