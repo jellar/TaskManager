@@ -18,7 +18,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 - [x] S-01-05 EF Core baseline and integration test harness (3) — in review
 - [x] S-01-06 Architecture tests (2) — in review
 - [x] S-01-07 Generated API client and end-to-end ping (2) — in review
-- [ ] S-01-08 Core infrastructure Bicep for one stamp (3) — no dependency
+- [x] S-01-08 Core infrastructure Bicep for one stamp (3) — in review
 - [ ] S-01-09 App deployment with azd and OIDC to staging (3) — depends on S-01-04, S-01-07, S-01-08
 - [ ] S-01-10 Observability baseline (2) — depends on S-01-04, S-01-08
 
@@ -174,7 +174,7 @@ never drift.
 5. Given CI, when this PR is reviewed, then the PR description contains the exact `ci.yml` step to run
    `npm run api:check` (`.github/workflows/` is human-owned) — the human applies it.
 
-### S-01-08 — Core infrastructure Bicep for one stamp  `size: 3`  `status: Ready`
+### S-01-08 — Core infrastructure Bicep for one stamp  `size: 3`  `status: In review`
 
 **Requirement(s):** FR-01.8 · **Depends on:** none · **Issue:** #14
 
@@ -242,6 +242,9 @@ globalization-invariant mode (found in S-01-04; guarded by `ConfigurationHygiene
 4. Given Bicep, when provisioned, then an Azure Monitor workbook shows request rate, p50/p95 latency and failure rate per
    service, and an alert fires on 5xx > 2% for 5 minutes (email action group parameterised).
 5. Given the local stack, when running, then the same telemetry appears in the Aspire dashboard.
+
+**Notes:** App Insights has local (instrumentation-key) auth enabled from S-01-08. Once the apps export with Entra
+auth (managed identity + Monitoring Metrics Publisher), set `disableLocalAuth: true` (S-01-08 review).
 
 ## Coverage
 | Requirement | Stories |

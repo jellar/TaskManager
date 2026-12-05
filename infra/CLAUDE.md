@@ -8,4 +8,7 @@
 - Azure OpenAI deployments: `Standard` (regional) SKU only — never `GlobalStandard` (residency).
 - Tags on every resource: `app=taskmanager`, `env`, `region`, `costCenter`.
 - Diagnostics to the stamp's Log Analytics workspace; 30-day retention.
-- Validate with `az bicep build` and `azd provision --preview` before proposing changes.
+- Validate with `bicep build`/`bicep lint` and the policy tests (`node --test "infra/tests/*.test.mjs"`), then
+  `azd provision --preview` before proposing changes. Every new guarantee (no keys, residency, RBAC) gets a policy test.
+- Pin AVM module versions; check MCR for the latest (`/v2/bicep/avm/res/<path>/tags/list`) when adding a module.
+- Role assignments over deploy-time values (identity principal IDs) are written out explicitly — Bicep cannot loop over them.
