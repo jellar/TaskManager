@@ -26,5 +26,9 @@
   (a test fails until you do). Never weaken a rule to make code pass — propose an ADR instead.
 - `tests/TaskManager.AppHostTests` checks the Aspire app model (resources, references, waits) without starting containers;
   add an assertion there when you add a resource to `AppHost.cs`.
-- E2E (`tests/e2e`, Playwright): one spec per PRD journey; run with `--trace off` unless debugging.
+- E2E (`tests/e2e`, its own npm package, Playwright): one spec per journey named `s-XX-NN-<journey>.spec.ts` with
+  `test.describe('S-XX-NN …')`; runs against a running stack (`E2E_BASE_URL`, default http://localhost:4200, i.e. the
+  AppHost). Include an axe check (`@axe-core/playwright`, 0 serious/critical, light and dark) for new pages.
+  `PLAYWRIGHT_CHROMIUM_PATH` reuses a preinstalled Chromium; otherwise `npx playwright install chromium`.
+  Run with `--trace off` unless debugging.
 - Never delete or weaken a failing assertion to make CI pass — fix the code or ask.

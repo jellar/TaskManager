@@ -17,7 +17,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 - [x] S-01-04 Aspire local stack and service defaults (3) — in review
 - [x] S-01-05 EF Core baseline and integration test harness (3) — in review
 - [x] S-01-06 Architecture tests (2) — in review
-- [ ] S-01-07 Generated API client and end-to-end ping (2) — depends on S-01-02, S-01-04
+- [x] S-01-07 Generated API client and end-to-end ping (2) — in review
 - [ ] S-01-08 Core infrastructure Bicep for one stamp (3) — no dependency
 - [ ] S-01-09 App deployment with azd and OIDC to staging (3) — depends on S-01-04, S-01-07, S-01-08
 - [ ] S-01-10 Observability baseline (2) — depends on S-01-04, S-01-08
@@ -155,7 +155,7 @@ cannot drift silently.
 5. Given the `ITenantOwned` rule, when this story ships, then it is present as a skipped test with reason
    "enabled in S-02-01".
 
-### S-01-07 — Generated API client and end-to-end ping  `size: 2`  `status: Ready`
+### S-01-07 — Generated API client and end-to-end ping  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.5 · **Depends on:** S-01-02, S-01-04 · **Issue:** #13
 
@@ -168,7 +168,7 @@ never drift.
 2. Given `npm run api:check`, when the committed client differs from a fresh generation, then it exits non-zero.
 3. Given the Home page, when it loads with the API running, then it shows "API status: ok" using the generated client;
    when the API is down, then it shows an error state with retry (component tests for both).
-4. Given a Playwright smoke test `tests/e2e/S-01-07 ping.spec.ts`, when run against the local stack, then it passes.
+4. Given a Playwright smoke test `tests/e2e/s-01-07-ping.spec.ts`, when run against the local stack, then it passes.
    The e2e suite also runs axe with `color-contrast` enabled on the shell in **both** `light` and `dark` colour
    schemes (0 serious/critical) — the browser check S-01-03 could not do in jsdom (S-01-03 review).
 5. Given CI, when this PR is reviewed, then the PR description contains the exact `ci.yml` step to run

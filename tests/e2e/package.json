@@ -1,0 +1,13 @@
+{
+  "name": "taskmanager-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests against a running TaskManager stack (S-01-07).",
+  "scripts": {
+    "test": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7"
+  }
+}

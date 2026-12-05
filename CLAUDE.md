@@ -63,7 +63,8 @@ dotnet tool restore && dotnet dotnet-ef migrations add S03_07_<Name> --project s
   --startup-project src/TaskManager.Infrastructure --output-dir Persistence/Migrations
 dotnet run --project src/TaskManager.AppHost          # local stack: SQL, Azurite, Service Bus emulator, API, Worker, web on :4200
 cd web && npm ci && npm run lint && npm test && npm run build
-cd web && npx playwright test --trace off
+cd web && npm run api:generate                       # after any API change; npm run api:check verifies (CI once the step from #26 is applied)
+cd tests/e2e && npm ci && npx playwright test --trace off   # against a running stack (E2E_BASE_URL, default :4200)
 ```
 
 Always run build + tests for every area you touched before declaring a task done.

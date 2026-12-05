@@ -16,3 +16,8 @@
   styles; icons as inline SVG with `aria-hidden="true"` inside a labelled button. Keep CSP-friendly: no inline
   scripts or `on*` attributes (critical-CSS inlining is off in production).
 - Runtime config comes from `/config.json` via `APP_CONFIG` (`core/config/app-config.ts`); never hardcode API URLs.
+- API calls use the **generated client** only (`src/app/api`, ng-openapi-gen, never hand-edited, not linted):
+  `inject(Api).invoke(fn, params)` with functions from `api/fn/<tag>/…`, usually inside `resource()` / `rxResource()`.
+  After an API change run `npm run api:generate` and commit the result; `npm run api:check` fails when it is stale.
+- `correlationIdInterceptor` tags API calls with `X-Correlation-ID`; status-style calls use `withTimeout` so a stalled
+  request ends in an error state the user can retry.
