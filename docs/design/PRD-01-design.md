@@ -322,6 +322,11 @@ Playwright project in `tests/e2e` (`baseURL` from env, default local Aspire web 
 `ci.yml` frontend step for `npm run api:check` for you to apply.
 
 ### S-01-08 Core infrastructure Bicep
+*As built:* one `modules/stamp.bicep` composes the AVM modules directly (per-service wrapper files would only pass
+parameters through). Short names `<abbr>-tm-<env>-<region>[-<suffix>]` (region codes weu/neu/uks/ukw) keep Key Vault
+under 24 characters. The Container Apps environment takes the workspace by resource ID, so no Log Analytics shared key
+passes through the template. SQL diagnostics are per database. Policy tests compile the template and assert the
+guarantees (`infra/tests`). A minimal `azure.yaml` (infra only) enables `azd provision --preview`.
 Modules in §6 except `apps.bicep`, `staticwebapp.bicep`, `alerts.bicep`, `workbook.bicep`. `az bicep build` + `az bicep lint` clean
 (the agent can run these without Azure access if the Bicep CLI is installed). Outputs: names, endpoints, identity client IDs — no
 secrets. You run `azd provision --preview` and paste the output.
