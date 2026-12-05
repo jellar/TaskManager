@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="NetArchTest.eNhancedEdition" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Referenced so their assemblies are in the output folder; loaded by name, never used directly. -->
+    <ProjectReference Include="..\..\src\TaskManager.Api\TaskManager.Api.csproj" />
+    <ProjectReference Include="..\..\src\TaskManager.Worker\TaskManager.Worker.csproj" />
+    <ProjectReference Include="..\..\src\TaskManager.Infrastructure\TaskManager.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TaskManager.Domain\TaskManager.Domain.csproj" />
+    <ProjectReference Include="..\..\src\TaskManager.ServiceDefaults\TaskManager.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

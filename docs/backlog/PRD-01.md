@@ -16,7 +16,7 @@ staging (West Europe), with architecture and integration tests running in CI.
 - [ ] S-01-02 API conventions: problem+json, OpenAPI, versioning, correlation IDs (2) — depends on S-01-01
 - [x] S-01-04 Aspire local stack and service defaults (3) — in review
 - [x] S-01-05 EF Core baseline and integration test harness (3) — in review
-- [ ] S-01-06 Architecture tests (2) — depends on S-01-05
+- [x] S-01-06 Architecture tests (2) — in review
 - [ ] S-01-07 Generated API client and end-to-end ping (2) — depends on S-01-02, S-01-04
 - [ ] S-01-08 Core infrastructure Bicep for one stamp (3) — no dependency
 - [ ] S-01-09 App deployment with azd and OIDC to staging (3) — depends on S-01-04, S-01-07, S-01-08
@@ -135,7 +135,7 @@ through the HTTP API, including the cross-tenant isolation tests that later PRDs
 
 **Notes:** Testcontainers needs Docker on the CI runner (ubuntu-latest has it).
 
-### S-01-06 — Architecture tests  `size: 2`  `status: Ready`
+### S-01-06 — Architecture tests  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.6 · **Depends on:** S-01-05 · **Issue:** #12
 

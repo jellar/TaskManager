@@ -52,11 +52,12 @@ prompts/                        Versioned prompt files (PRD-08..11)
 infra/                          Bicep modules + main.bicep; azure.yaml at repo root
 ```
 
-## Dependency rules (enforced by architecture tests)
+## Dependency rules (enforced by `tests/TaskManager.ArchitectureTests`)
 
 - `Domain` → nothing. `Infrastructure` → `Domain`. `Api`/`Worker` → `Domain`, `Infrastructure`.
 - Only `Infrastructure/Ai` references the Azure OpenAI SDK.
 - Only `Infrastructure/Admin` may call `IgnoreQueryFilters()`.
+- `ServiceDefaults` references no TaskManager project; the AppHost runs projects by path and references none.
 
 ## ADR index
 

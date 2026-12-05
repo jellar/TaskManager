@@ -21,7 +21,7 @@ patch when each story is implemented:
 | Angular / Material | 22.x **[Decision: ADR-0007]** | Angular 20 left LTS on 2026-11-28 |
 | Unit tests | xUnit v3 on Microsoft.Testing.Platform; Vitest (Angular CLI builder) | MTP opted in via `global.json` (required by .NET 10 SDK for xUnit v3) — S-01-01 |
 | Integration tests | Testcontainers.MsSql, Respawn | SQL Server 2022 image |
-| Architecture tests | NetArchTest.Rules | Fallback ArchUnitNET if it fails on .NET 10 assemblies |
+| Architecture tests | NetArchTest.eNhancedEdition 1.4.x | Maintained, API-compatible fork; NetArchTest.Rules has had no release since 2021 — S-01-06 |
 | API docs | Microsoft.AspNetCore.OpenApi + Microsoft.Extensions.ApiDescription.Server; Scalar (dev only) | |
 | TS client | ng-openapi-gen | Needs OpenAPI 3.0 output **[Decision]** |
 | IaC | Bicep + Azure Verified Modules, azd | Module versions pinned in each `module` reference |
@@ -304,6 +304,9 @@ DbContext + baseline migration; dev-only auto-migrate. Tests project: `SqlServer
 Sample `[Trait("Category","Isolation")]` test (placeholder asserting the harness works). Record CI duration in PR.
 
 ### S-01-06 Architecture tests
+*As built:* NetArchTest.eNhancedEdition; besides type rules, a `.csproj` allow-list of project references (the
+compiler drops unused references, so type rules alone miss them, and reverse layer edges are already compile errors
+as cycles). Each rule was shown to fail on a scratch change (evidence in the PR).
 NetArchTest rules from AC1–AC2; source-scan test for `IgnoreQueryFilters(` outside `src/TaskManager.Infrastructure/Admin/`
 (walks `*.cs` from repo root located via `global.json`); skipped `ITenantOwned` test with reason. PR shows each rule failing
 on a scratch change (output pasted, change not committed).
@@ -344,6 +347,6 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
 | R2 | azd cannot publish an image-only `migrator` service | `predeploy` hook builds/pushes it (designed fallback) |
 | R3 | Staging SQL reachable from any Azure tenant's network (auth still required) | Entra-only auth; private endpoints story before PRD-13 |
 | R4 | This sandbox has no .NET SDK, Docker or Azure access | Add the .NET 10 SDK to the cloud environment before S-01-01; Docker-dependent tests run in CI; Azure steps run by you |
-| R5 | NetArchTest compatibility with .NET 10 | Fallback ArchUnitNET (same rules) |
+| R5 | NetArchTest compatibility with .NET 10 | Resolved in S-01-06: maintained fork NetArchTest.eNhancedEdition works on .NET 10 |
 
 **Open questions:** none blocking. Production region rollout (UK South) is PRD-13.
