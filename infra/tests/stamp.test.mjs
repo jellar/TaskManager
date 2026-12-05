@@ -88,6 +88,15 @@ describe('S-01-08 stamp infrastructure', () => {
     assert.equal(value(p, 'minimumTlsVersion'), 'TLS1_2');
   });
 
+  test('zone-redundant storage is used only in allowed regions that have availability zones', () => {
+    const stamp = [...Object.values(template.resources)].find((r) => r.name === 'stamp').properties.template;
+    // UK West has no availability zones; ZRS deployments fail there (S-01-08 review).
+    assert.deepEqual([...stamp.variables.zoneRegions].sort(), ['northeurope', 'uksouth', 'westeurope']);
+    const allowed = template.parameters.location.allowedValues;
+    assert.ok(stamp.variables.zoneRegions.every((r) => allowed.includes(r)));
+    assert.match(JSON.stringify(moduleParams('stamp-storage').skuName), /hasZones.*Standard_ZRS.*Standard_LRS/);
+  });
+
   test('Service Bus disables local (SAS) auth and defines the domain-events topic', () => {
     const p = moduleParams('stamp-servicebus');
     assert.equal(value(p, 'disableLocalAuth'), true);

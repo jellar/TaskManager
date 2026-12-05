@@ -243,6 +243,9 @@ globalization-invariant mode (found in S-01-04; guarded by `ConfigurationHygiene
    service, and an alert fires on 5xx > 2% for 5 minutes (email action group parameterised).
 5. Given the local stack, when running, then the same telemetry appears in the Aspire dashboard.
 
+**Notes:** App Insights has local (instrumentation-key) auth enabled from S-01-08. Once the apps export with Entra
+auth (managed identity + Monitoring Metrics Publisher), set `disableLocalAuth: true` (S-01-08 review).
+
 ## Coverage
 | Requirement | Stories |
 | --- | --- |

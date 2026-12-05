@@ -12,6 +12,11 @@ var regionCode = { westeurope: 'weu', northeurope: 'neu', uksouth: 'uks', ukwest
 var suffix = take(uniqueString(subscription().id, environmentName, location), 5)
 var baseName = 'tm-${envCode}-${regionCode}'
 
+// Allowed regions with availability zones (learn.microsoft.com/azure/reliability/regions-list). UK West has none,
+// so zone-redundant SKUs (Storage ZRS) cannot be created there; it falls back to locally redundant storage.
+var zoneRegions = ['westeurope', 'northeurope', 'uksouth']
+var hasZones = contains(zoneRegions, location)
+
 // --- Monitoring -----------------------------------------------------------------------------------
 module logs 'br/public:avm/res/operational-insights/workspace:0.16.2' = {
   name: 'stamp-logs'
@@ -161,7 +166,7 @@ module storage 'br/public:avm/res/storage/storage-account:0.33.3' = {
     location: location
     tags: tags
     kind: 'StorageV2'
-    skuName: 'Standard_ZRS'
+    skuName: hasZones ? 'Standard_ZRS' : 'Standard_LRS'
     allowSharedKeyAccess: false
     allowBlobPublicAccess: false
     defaultToOAuthAuthentication: true
