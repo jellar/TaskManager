@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+# Azure Developer CLI project (ADR-0003). S-01-08: infrastructure only (`azd provision`).
+# S-01-09 adds the services: api, worker, migrator (Container Apps) and web (Static Web Apps).
+name: taskmanager
+infra:
+  provider: bicep
+  path: infra
+  module: main
