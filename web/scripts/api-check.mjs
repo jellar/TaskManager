@@ -5,7 +5,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-const committed = 'src/app/api';
+const flag = process.argv.indexOf('--committed');
+const committed = flag > -1 ? process.argv[flag + 1] : 'src/app/api';
 const fresh = mkdtempSync(join(tmpdir(), 'api-check-'));
 
 function files(dir) {
@@ -17,7 +18,7 @@ function files(dir) {
 
 try {
   execFileSync('npx', ['ng-openapi-gen', '--config', 'ng-openapi-gen.json', '--output', fresh], {
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'inherit'], // keep generator errors visible
     shell: process.platform === 'win32',
   });
   const expected = new Map(files(fresh).map((f) => [relative(fresh, f), readFileSync(f, 'utf8')]));

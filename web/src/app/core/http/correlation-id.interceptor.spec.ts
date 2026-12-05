@@ -41,6 +41,17 @@ describe('S-01-07 correlation ID interceptor', () => {
     expect(backend.expectOne('https://cdn.example.test/file.json').request.headers.has(CORRELATION_HEADER)).toBe(false);
   });
 
+  it.each(['//cdn.example.test/file.json', '/\\cdn.example.test/file.json'])(
+    'does not send it to protocol-relative URLs on another host (%s)',
+    (url) => {
+      const { http, backend } = setup('');
+
+      http.get(url).subscribe();
+
+      expect(backend.expectOne(url).request.headers.has(CORRELATION_HEADER)).toBe(false);
+    },
+  );
+
   it('keeps an ID the caller already set', () => {
     const { http, backend } = setup('');
 
