@@ -16,5 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TaskManager.Api\TaskManager.Api.csproj" />
     <ProjectReference Include="..\..\src\TaskManager.Infrastructure\TaskManager.Infrastructure.csproj" />
+    <!-- Alias avoids the clash between the Api and Migrator top-level Program types. -->
+    <ProjectReference Include="..\..\src\TaskManager.Migrator\TaskManager.Migrator.csproj" Aliases="migrator" />
   </ItemGroup>
 </Project>

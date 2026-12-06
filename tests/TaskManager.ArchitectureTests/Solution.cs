@@ -11,6 +11,7 @@ internal static class Solution
     public const string Domain = "TaskManager.Domain";
     public const string ServiceDefaults = "TaskManager.ServiceDefaults";
     public const string AppHost = "TaskManager.AppHost";
+    public const string Migrator = "TaskManager.Migrator";
 
     public static Assembly Load(string name) => Assembly.Load(new AssemblyName(name));
 
