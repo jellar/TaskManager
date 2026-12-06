@@ -29,7 +29,7 @@ node --test "infra/tests/*.test.mjs"                # BICEP=<path> if bicep is n
 
 ```bash
 azd auth login
-azd env new tm-staging-westeurope --location westeurope --subscription <subscription-id>
+azd env new tm-staging-northeurope --location northeurope --subscription <subscription-id>
 azd env set TM_ENVIRONMENT_TYPE staging          # dev | staging | production (default staging)
 azd provision --preview                           # what-if: review before creating anything
 azd provision
@@ -37,3 +37,13 @@ azd provision
 
 Optional azd values: `TM_COST_CENTER` (tag, default `taskmanager`), `TM_SQL_SKU` (default `GP_S_Gen5_2`).
 GitHub OIDC for `deploy.yml` is set up in S-01-09.
+
+### Troubleshooting
+
+- `RequestDisallowedByAzure ... The selected region is currently not accepting new customers`: the region has no
+  capacity for your subscription (seen for `westeurope` on a new pay-as-you-go subscription). Nothing was created.
+  Create an environment in another allowed region (`northeurope`, `uksouth`, `ukwest`), or file a *Region access*
+  support request in the Azure portal.
+- `MissingSubscriptionRegistration`: register the resource providers once with
+  `az provider register --namespace <Microsoft.App|Microsoft.Sql|...>`.
+- `azd` keeps environments in `.azure/` (git-ignored). `azd config set auth.useAzCliAuth true` reuses an `az login`.
