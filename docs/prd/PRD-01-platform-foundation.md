@@ -12,7 +12,7 @@
 Create the buildable, deployable, observable skeleton every later PRD builds on: .NET solution, Angular
 workspace, local stack with .NET Aspire, CI quality gates, Bicep infrastructure for one regional stamp,
 observability, and architecture tests that enforce `CLAUDE.md` rules. Exit gate: a "hello tenant" endpoint
-deployed to staging (West Europe) through the pipeline, with isolation and architecture tests running in CI.
+deployed to staging (North Europe) through the pipeline, with isolation and architecture tests running in CI.
 
 ## 2. Goals and non-goals
 **Goals:** one-command local run; green CI on every PR; reproducible staging deploy via OIDC; conventions
@@ -22,7 +22,7 @@ enforced by tests rather than reviews. **Non-goals:** production deployment, UK 
 1. Developer/agent clones the repo, runs `dotnet run --project src/TaskManager.AppHost`, and gets API, Worker,
    Angular dev server, SQL Server, Azurite and Service Bus emulator with the Aspire dashboard.
 2. Agent opens a PR; CI runs format, build, tests, isolation, architecture tests and frontend checks.
-3. Human runs `deploy.yml` (staging, westeurope) and the stamp is provisioned and deployed with `azd`.
+3. Human runs `deploy.yml` (staging, northeurope) and the stamp is provisioned and deployed with `azd`.
 
 ## 4. Functional requirements
 | ID | Requirement | Priority |
@@ -52,7 +52,7 @@ No business data. API: `GET /api/v1/ping` (authenticated in PRD-02), health endp
 
 ## 9. Non-functional requirements
 CI wall time < 10 min; local cold start < 3 min; no secrets in repo (secret scanning on); all Azure resources in
-`westeurope` for staging; tags per `infra/CLAUDE.md`.
+`northeurope` for staging (West Europe refused new subscriptions, 2026-12-06); tags per `infra/CLAUDE.md`.
 
 ## 11. Acceptance and test plan
 CI passes on an empty feature; architecture tests fail when a rule is deliberately broken (verified once in PR);

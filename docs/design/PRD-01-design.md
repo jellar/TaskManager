@@ -118,7 +118,7 @@ None in PRD-01. Service Bus namespace and the Worker host exist so PRD-03/07 can
 
 ```mermaid
 flowchart LR
-  subgraph rg[rg-taskmanager-staging-westeurope]
+  subgraph rg[rg-taskmanager-staging-northeurope]
     acr[Container Registry<br/>admin user off]
     cae[Container Apps env<br/>Consumption, Log Analytics]
     api[ca-api<br/>external ingress, min 1<br/>init container: migrator]
@@ -144,7 +144,7 @@ flowchart LR
 Tags on all: `app=taskmanager`, `env`, `region`, `costCenter`, plus `azd-service-name` on deployable resources.
 
 **Parameters:** `main.bicep` is subscription-scoped (creates the RG). Inputs come from the azd environment through
-`main.parameters.json`: `environmentName` (`AZURE_ENV_NAME`, e.g. `tm-staging-westeurope`), `location` (`AZURE_LOCATION`,
+`main.parameters.json`: `environmentName` (`AZURE_ENV_NAME`, e.g. `tm-staging-northeurope`), `location` (`AZURE_LOCATION`,
 `@allowed(['westeurope','northeurope','uksouth','ukwest'])`), `costCenter`, `alertEmail` (`ALERT_EMAIL`), `sqlSkuName`
 (default `GP_S_Gen5_2`). **[Decision]** This replaces the `parameters/staging-westeurope.bicepparam` file named in S-01-08 AC5:
 azd environments already hold env + region, and production values stay out of git (`.azure/` is git-ignored).
@@ -322,13 +322,22 @@ Playwright project in `tests/e2e` (`baseURL` from env, default local Aspire web 
 `ci.yml` frontend step for `npm run api:check` for you to apply.
 
 ### S-01-08 Core infrastructure Bicep
+*As built:* one `modules/stamp.bicep` composes the AVM modules directly (per-service wrapper files would only pass
+parameters through). Short names `<abbr>-tm-<env>-<region>[-<suffix>]` (region codes weu/neu/uks/ukw) keep Key Vault
+under 24 characters. The Container Apps environment takes the workspace by resource ID, so no Log Analytics shared key
+passes through the template. SQL diagnostics are per database. Policy tests compile the template and assert the
+guarantees (`infra/tests`). A minimal `azure.yaml` (infra only) enables `azd provision --preview`.
 Modules in §6 except `apps.bicep`, `staticwebapp.bicep`, `alerts.bicep`, `workbook.bicep`. `az bicep build` + `az bicep lint` clean
 (the agent can run these without Azure access if the Bicep CLI is installed). Outputs: names, endpoints, identity client IDs — no
 secrets. You run `azd provision --preview` and paste the output.
+**Staging region:** the first preview in `westeurope` was refused (`RequestDisallowedByAzure`: region not accepting
+new customers on a new pay-as-you-go subscription). Staging moved to `northeurope`, already allowed and inside EU residency.
+ADR-0003's production stamps (West Europe, UK South) are unchanged; a West Europe production stamp needs a region access
+request on the production subscription, or a superseding ADR.
 
 ### S-01-09 App deployment
 Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, worker), `staticwebapp.bicep`, `azure.yaml` with hooks,
-`infra/README.md` (OIDC setup). Verification by you: run `deploy.yml` (staging, westeurope); check `/health/ready` and the SPA.
+`infra/README.md` (OIDC setup). Verification by you: run `deploy.yml` (staging, northeurope); check `/health/ready` and the SPA.
 
 ### S-01-10 Observability baseline
 ServiceDefaults exporters, `ITenantIdAccessor` + middleware, logging limits, `alerts.bicep` + `workbook.bicep`. Tests: enrichment
