@@ -100,6 +100,8 @@ Always run build + tests for every area you touched before declaring a task done
 - **Learn:** when a reviewer corrects a repeated mistake, propose a one-line rule for this file or a nested
   `CLAUDE.md` in the PR (via `/retro`).
 - Do not add new dependencies (NuGet/npm) without noting why in the PR.
+- Platform packages (.NET `Microsoft.*`, Angular, TypeScript, `@types/node`) stay on the platform's major line;
+  `.github/dependabot.yml` ignores their majors. Platform upgrades are a deliberate, all-together change with an ADR.
 - Use GitHub only through `gh api` REST calls (`docs/sdlc/github-rest.md`); `gh pr`/`gh issue` use GraphQL,
   which cloud sessions block.
 - Do not put model names or vendor model IDs in code comments, commits or PR text.
