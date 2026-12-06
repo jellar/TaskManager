@@ -39,6 +39,19 @@ public sealed class ConfigurationHygieneTests
         Assert.False(invariant, $"{app} must not enable InvariantGlobalization");
     }
 
+    [Theory]
+    [Trait("Story", "S-01-09")]
+    [InlineData("src/TaskManager.Api/Dockerfile")]
+    [InlineData("src/TaskManager.Worker/Dockerfile")]
+    public void Should_RunOnChiseledExtraRuntime_Because_SqlClientRequiresIcu(string dockerfile)
+    {
+        var lines = File.ReadAllLines(Path.Combine(RepoRoot(), dockerfile));
+        var runtime = lines.Last(l => l.StartsWith("FROM ", StringComparison.Ordinal));
+
+        Assert.Matches(@"^FROM mcr\.microsoft\.com/dotnet/aspnet:\d+\.\d+-noble-chiseled-extra$", runtime);
+        Assert.DoesNotContain(lines, l => l.TrimStart().StartsWith("USER root", StringComparison.Ordinal));
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
