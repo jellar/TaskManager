@@ -1,8 +1,35 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
-# Azure Developer CLI project (ADR-0003). S-01-08: infrastructure only (`azd provision`).
-# S-01-09 adds the services: api, worker, migrator (Container Apps) and web (Static Web Apps).
+# Azure Developer CLI project (ADR-0003, S-01-08, S-01-09).
+#   azd provision  -> infra/main.bicep (the stamp)
+#   azd deploy     -> builds each image, pushes it to the stamp registry, then deploys infra/app/<service>.bicep with
+#                     <service>.parameters.json, so configuration and image ship as one Container Apps revision.
 name: taskmanager
 infra:
   provider: bicep
   path: infra
   module: main
+services:
+  api:
+    project: src/TaskManager.Api
+    host: containerapp
+    language: docker
+    module: app/api
+    docker:
+      path: Dockerfile
+      context: ../..
+  worker:
+    project: src/TaskManager.Worker
+    host: containerapp
+    language: docker
+    module: app/worker
+    docker:
+      path: Dockerfile
+      context: ../..
+  web:
+    project: web
+    host: containerapp
+    language: docker
+    module: app/web
+    docker:
+      path: Dockerfile
+      context: .

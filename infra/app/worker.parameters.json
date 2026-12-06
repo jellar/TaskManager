@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "imageName": { "value": "${SERVICE_WORKER_IMAGE_NAME}" },
+    "containerAppsEnvironmentName": { "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_NAME}" },
+    "registryEndpoint": { "value": "${AZURE_CONTAINER_REGISTRY_ENDPOINT}" },
+    "workerAppName": { "value": "${WORKER_APP_NAME}" },
+    "workerIdentityName": { "value": "${WORKER_IDENTITY_NAME}" },
+    "sqlServerFqdn": { "value": "${SQL_SERVER_FQDN}" },
+    "sqlDatabaseName": { "value": "${SQL_DATABASE_NAME}" }
+  }
+}
