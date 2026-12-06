@@ -19,7 +19,7 @@ staging (North Europe), with architecture and integration tests running in CI.
 - [x] S-01-06 Architecture tests (2) — in review
 - [x] S-01-07 Generated API client and end-to-end ping (2) — in review
 - [x] S-01-08 Core infrastructure Bicep for one stamp (3) — in review
-- [ ] S-01-09 App deployment with azd and OIDC to staging (3) — depends on S-01-04, S-01-07, S-01-08
+- [x] S-01-09 App deployment with azd and OIDC to staging (3) — in review
 - [ ] S-01-10 Observability baseline (2) — depends on S-01-04, S-01-08
 
 ## Stories
@@ -199,7 +199,7 @@ reproducible and residency-safe.
 
 **Notes:** ACR is required for Container Apps images (see assumption A3). AI resources come in PRD-08; AI Search in PRD-11.
 
-### S-01-09 — App deployment with azd and OIDC to staging  `size: 3`  `status: Ready`
+### S-01-09 — App deployment with azd and OIDC to staging  `size: 3`  `status: In review`
 
 **Requirement(s):** FR-01.8, FR-01.9 · **Depends on:** S-01-04, S-01-07, S-01-08 · **Issue:** #15
 
@@ -208,8 +208,9 @@ every merged story can be verified in Azure.
 
 **Acceptance criteria**
 1. Given `azure.yaml` at the repo root, when `azd deploy` runs, then API and Worker images build and deploy to Container
-   Apps (API: external ingress, min 1 replica; Worker: no ingress) and the SPA deploys to Static Web Apps with a
-   generated `config.json` pointing at the stamp's API URL.
+   Apps (API: external ingress, min 1 replica; Worker: no ingress) and the SPA deploys to a Container App (nginx) with a
+   generated `config.json` pointing at the stamp's API URL. *(Was Static Web Apps: its only EU region, West Europe, refuses
+   this subscription; changed 2026-12-06.)*
 2. Given the deployment, when the API starts in Azure, then it uses managed identity for SQL, Storage, Service Bus and
    Key Vault (no secrets in app settings), and EF migrations apply through a deploy-time step, not at app startup.
 3. Given `infra/README.md`, when followed, then a human can create the Entra app registration with GitHub federated
@@ -279,6 +280,6 @@ All 10 requirements are covered; no gaps.
 - [x] A1. `TestTenants` is a stub in PRD-01 (IDs + authenticated clients); real tenant seeding lands in S-02-01.
 - [x] A2. Tenant enrichment uses a null `ITenantIdAccessor` until PRD-02 provides `ITenantContext`.
 - [x] A3. Azure Container Registry is added to the stamp — not named in FR-01.8 but required to run Container Apps images.
-- [x] A4. Static Web Apps serves only static assets via global CDN; no tenant data passes through it, so residency (NFR-01) holds.
+- [x] A4. The SPA is served from a container app in the stamp region (was Static Web Apps, changed in S-01-09); it holds no tenant data.
 - [x] A5. CI/deploy workflow edits (S-01-07, possibly S-01-09) are proposed in the PR and applied by the human, per the protected-files hook.
 - [x] A6. Azure-side criteria (S-01-08 #5, S-01-09 #4) need the human to run `azd provision --preview` / `deploy.yml`; the agent cannot reach Azure from its sandbox.

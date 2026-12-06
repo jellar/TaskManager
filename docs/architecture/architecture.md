@@ -7,7 +7,7 @@ leaves its region. Full rationale: PRD-00 and the ADRs below.
 ```mermaid
 flowchart LR
   user([User browser]) --> fd[Front Door + WAF]
-  fd --> swa[Angular SPA<br/>Static Web Apps]
+  fd --> swa[Angular SPA<br/>Container App, nginx]
   fd --> api
   swa -- OIDC --> entra[Entra External ID]
   subgraph stamp[Regional stamp: West Europe or UK South]

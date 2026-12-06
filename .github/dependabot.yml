@@ -15,8 +15,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.EntityFrameworkCore*"
         update-types: ["version-update:semver-major"]
-      # EF Core 10 is built against SqlClient 6.x.
-      - dependency-name: "Microsoft.Data.SqlClient"
+      # SqlClient majors are deliberate; Microsoft.Data.SqlClient.Extensions.Azure must stay on the same major (S-01-09).
+      - dependency-name: "Microsoft.Data.SqlClient*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
@@ -45,6 +45,19 @@ updates:
     ignore:
       # Types must match the Node 22 runtime.
       - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+  # Container base images (S-01-09). .NET images follow the .NET major and Node the Node 22 runtime, like the packages.
+  - package-ecosystem: docker
+    directories: ["/src/TaskManager.Api", "/src/TaskManager.Worker"]
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "*dotnet/*" # mcr.microsoft.com/dotnet/sdk and aspnet
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /web
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "node"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /

@@ -36,7 +36,65 @@ azd provision
 ```
 
 Optional azd values: `TM_COST_CENTER` (tag, default `taskmanager`), `TM_SQL_SKU` (default `GP_S_Gen5_2`).
-GitHub OIDC for `deploy.yml` is set up in S-01-09.
+`azd provision` creates role assignments, so it needs **Owner**, or **Contributor + User Access Administrator**, on the
+subscription.
+
+## Deploy the apps (S-01-09)
+
+Needs Docker running locally (azd builds the images on your machine).
+
+```bash
+azd deploy                                        # api, worker and web: build, push to the stamp registry, deploy
+curl -s "$(azd env get-value API_BASE_URL)/health/ready"
+azd env get-value WEB_BASE_URL                    # open it: the Home page shows "API status: ok"
+```
+
+For each service azd pushes the image and then deploys `infra/app/<service>.bicep` with `<service>.parameters.json`
+(values come from the `azd provision` outputs), so the app's settings and image change in one revision. The API
+revision first runs the migrator init container (EF migrations + database users for the app identities); if it fails,
+the revision does not start and the previous one keeps serving. Logs:
+`az containerapp logs show -n "$(azd env get-value API_APP_NAME)" -g "$(azd env get-value AZURE_RESOURCE_GROUP)" --container migrator --type console`.
+
+`azd up` runs `azd provision` and `azd deploy` together.
+
+## GitHub Actions deployment (`deploy.yml`, OIDC)
+
+`deploy.yml` signs in to Azure with a federated credential: no client secret exists anywhere. One Entra app per GitHub
+environment. Run once per environment (staging shown) with the Azure CLI, signed in as an Owner of the subscription:
+
+```bash
+SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+TENANT_ID=$(az account show --query tenantId -o tsv)
+CLIENT_ID=$(az ad app create --display-name taskmanager-deploy-staging --query appId -o tsv)
+az ad sp create --id "$CLIENT_ID"
+az ad app federated-credential create --id "$CLIENT_ID" --parameters '{
+  "name": "github-environment-staging",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:<owner>/<repo>:environment:staging",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
+az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "/subscriptions/$SUBSCRIPTION_ID"
+az role assignment create --assignee "$CLIENT_ID" --role "User Access Administrator" --scope "/subscriptions/$SUBSCRIPTION_ID"
+```
+
+Replace `<owner>/<repo>` with the GitHub repository (case as shown on GitHub). The subject must name the **environment**
+because the deploy job declares `environment:`; a branch subject would not match. Subscription scope is needed because
+`main.bicep` creates the resource group; use a dedicated subscription per environment and narrow this before production
+(PRD-13). Contributor can push images to the registry, so no AcrPush assignment is needed.
+
+Then create the GitHub environment and its secrets (repository Settings → Environments → `staging`, or with `gh`):
+
+```bash
+gh secret set AZURE_CLIENT_ID --env staging --body "$CLIENT_ID"
+gh secret set AZURE_TENANT_ID --env staging --body "$TENANT_ID"
+gh secret set AZURE_SUBSCRIPTION_ID --env staging --body "$SUBSCRIPTION_ID"
+```
+
+`azd pipeline config --provider github --auth-type federated` can do the same, but it creates branch and pull-request
+subjects and repository variables, while `deploy.yml` uses environment secrets; the manual steps above match it exactly.
+For `production`, repeat with `staging` replaced and add yourself as a required reviewer on the environment.
+
+Run it: Actions → Deploy → Run workflow → `staging`, `northeurope`.
 
 ### Troubleshooting
 
@@ -47,3 +105,7 @@ GitHub OIDC for `deploy.yml` is set up in S-01-09.
 - `MissingSubscriptionRegistration`: register the resource providers once with
   `az provider register --namespace <Microsoft.App|Microsoft.Sql|...>`.
 - `azd` keeps environments in `.azure/` (git-ignored). `azd config set auth.useAzCliAuth true` reuses an `az login`.
+- API revision stuck in *Activating* / *Failed*: read the `migrator` init container logs (command above). `Login failed for
+  user '<token-identified principal>'` means the identity has no database user or the SQL Entra admin is wrong.
+- `400 Bad Request` from the API on its own URL: `AllowedHosts` does not contain that host (set from the app name and the
+  environment's default domain in `infra/app/api.bicep`).
