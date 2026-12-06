@@ -37,6 +37,7 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       registries: [{ server: registryEndpoint, identity: workerIdentity.id }]
+      identitySettings: [{ identity: workerIdentity.id, lifecycle: 'Main' }]
     }
     template: {
       containers: [

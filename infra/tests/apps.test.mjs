@@ -132,6 +132,36 @@ describe('S-01-09 app deployment modules', () => {
     assert.doesNotMatch(text(envOf(containers('api')[0])), /migratorIdentityName/);
   });
 
+  test('each identity is exposed only to the containers that need it; the migrator to the init container only', () => {
+    const expected = {
+      api: { migratorIdentityName: 'Init', apiIdentityName: 'Main' },
+      worker: { workerIdentityName: 'Main' },
+      web: { webIdentityName: 'None' },
+    };
+    for (const [service, lifecycles] of Object.entries(expected)) {
+      const { identity, properties } = app(service);
+      const assigned = Object.keys(identity.userAssignedIdentities);
+      const settings = properties.configuration.identitySettings ?? [];
+      assert.equal(settings.length, assigned.length, `${service}: every assigned identity needs identitySettings`);
+      const actual = Object.fromEntries(
+        settings.map((s) => [Object.keys(lifecycles).find((name) => text(s.identity).includes(name)), s.lifecycle]),
+      );
+      assert.deepEqual(actual, lifecycles, `${service}: identity lifecycles`);
+    }
+  });
+
+  test('the deploy principal may assign every role the stamp grants, and no other (README OIDC condition)', () => {
+    const granted = new Set(
+      [...readFileSync('infra/modules/stamp.bicep', 'utf8').matchAll(/roleDefinitionIdOrName:\s*'([^']+)'/g)].map((m) => m[1]),
+    );
+    const readme = readFileSync('infra/README.md', 'utf8');
+    const loop = readme.match(/for role in ([\s\S]*?); do/);
+    assert.ok(loop, 'README: role allow-list loop not found');
+    const allowed = new Set([...loop[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+    assert.deepEqual([...granted].sort(), [...allowed].sort());
+    assert.doesNotMatch(readme, /--role "User Access Administrator"/);
+  });
+
   test('Worker: no ingress, always one replica, connects as the worker identity', () => {
     const { configuration, template } = app('worker').properties;
     assert.equal(configuration.ingress, undefined);

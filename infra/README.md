@@ -36,8 +36,8 @@ azd provision
 ```
 
 Optional azd values: `TM_COST_CENTER` (tag, default `taskmanager`), `TM_SQL_SKU` (default `GP_S_Gen5_2`).
-`azd provision` creates role assignments, so it needs **Owner**, or **Contributor + User Access Administrator**, on the
-subscription.
+`azd provision` creates role assignments, so it needs **Owner**, or **Contributor** plus a conditioned
+**Role Based Access Control Administrator** (see the OIDC steps below), on the subscription.
 
 ## Deploy the apps (S-01-09)
 
@@ -74,13 +74,32 @@ az ad app federated-credential create --id "$CLIENT_ID" --parameters '{
   "audiences": ["api://AzureADTokenExchange"]
 }'
 az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "/subscriptions/$SUBSCRIPTION_ID"
-az role assignment create --assignee "$CLIENT_ID" --role "User Access Administrator" --scope "/subscriptions/$SUBSCRIPTION_ID"
+
+# Role assignments: only the data-plane roles the stamp grants, only to service principals (managed identities).
+# Keep this list in step with roleDefinitionIdOrName in modules/stamp.bicep (a policy test checks it).
+ROLES=""
+for role in "AcrPull" "Key Vault Secrets User" "Storage Blob Data Contributor" \
+            "Azure Service Bus Data Sender" "Azure Service Bus Data Receiver"; do
+  ROLES="$ROLES${ROLES:+, }$(az role definition list --name "$role" --query '[0].name' -o tsv)"
+done
+CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR \
+(@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES} AND \
+@Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'})) \
+AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR \
+(@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES} AND \
+@Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'}))"
+az role assignment create --assignee "$CLIENT_ID" --role "Role Based Access Control Administrator" \
+  --scope "/subscriptions/$SUBSCRIPTION_ID" --condition "$CONDITION" --condition-version "2.0"
 ```
 
 Replace `<owner>/<repo>` with the GitHub repository (case as shown on GitHub). The subject must name the **environment**
 because the deploy job declares `environment:`; a branch subject would not match. Subscription scope is needed because
-`main.bicep` creates the resource group; use a dedicated subscription per environment and narrow this before production
-(PRD-13). Contributor can push images to the registry, so no AcrPush assignment is needed.
+`main.bicep` creates the resource group, so the subscription **must** be dedicated to this environment: Contributor
+there reaches everything in it. Role management is *Role Based Access Control Administrator* with a condition, not
+User Access Administrator (which amounts to Owner): the principal can only add or remove the five data-plane roles above,
+and only for service principals, so it cannot grant itself or anyone else more. Contributor can push images to the
+registry, so no AcrPush assignment is needed. In the GitHub environment settings, limit deployment branches to `main`.
+Narrow further before production (PRD-13).
 
 Then create the GitHub environment and its secrets (repository Settings → Environments → `staging`, or with `gh`):
 

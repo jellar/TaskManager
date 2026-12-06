@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Options;
 using TaskManager.Infrastructure.Persistence;
 using TaskManager.Migrator;
@@ -14,4 +15,16 @@ builder.Services.AddSingleton<IValidateOptions<MigratorOptions>, MigratorOptions
 builder.Services.AddScoped<DatabaseMigrator>();
 
 using var host = builder.Build();
-return await MigratorEntryPoint.RunAsync(host.Services, CancellationToken.None);
+
+// Stop promptly when the platform stops the replica (SIGTERM) or on Ctrl+C: each EF migration runs in its own transaction,
+// so a cancelled run leaves the schema at the last completed migration and exits non-zero.
+using var stopping = new CancellationTokenSource();
+void Stop(PosixSignalContext context)
+{
+    context.Cancel = true;
+    stopping.Cancel();
+}
+
+using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
+using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
+return await MigratorEntryPoint.RunAsync(host.Services, stopping.Token);

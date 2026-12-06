@@ -41,6 +41,8 @@ resource web 'Microsoft.App/containerApps@2025-01-01' = {
         allowInsecure: false
       }
       registries: [{ server: registryEndpoint, identity: webIdentity.id }]
+      // Image pull only: nginx never gets a token for this identity.
+      identitySettings: [{ identity: webIdentity.id, lifecycle: 'None' }]
     }
     template: {
       containers: [

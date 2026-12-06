@@ -10,7 +10,11 @@ fail() {
     exit 1
 }
 
+# grep matches line by line, so a value with a newline could pass on its first line: refuse control characters first.
 matches() {
+    case "$1" in
+        *[[:cntrl:]]*) return 1 ;;
+    esac
     printf '%s' "$1" | grep -Eq "$2"
 }
 

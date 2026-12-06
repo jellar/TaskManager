@@ -3,7 +3,7 @@
 // deployed app among the template's top-level resources.
 //
 // The migrator init container (same image) applies migrations and ensures database users under the migrator identity
-// (SQL Entra admin). If it fails, the revision never starts and the previous revision keeps serving (design §6).
+// (SQL Entra admin), which identitySettings exposes to the init container only. If it fails, the revision never starts and the previous revision keeps serving (design §6).
 
 @description('Image pushed by azd (SERVICE_API_IMAGE_NAME).')
 param imageName string
@@ -68,6 +68,12 @@ resource api 'Microsoft.App/containerApps@2025-01-01' = {
         allowInsecure: false
       }
       registries: [{ server: registryEndpoint, identity: apiIdentity.id }]
+      // Each identity only where it is needed: the migrator (SQL Entra admin, DDL) is visible to the init container
+      // only, so the internet-facing api container can never get a database-owner token (S-01-09 security review).
+      identitySettings: [
+        { identity: migratorIdentity.id, lifecycle: 'Init' }
+        { identity: apiIdentity.id, lifecycle: 'Main' }
+      ]
     }
     template: {
       initContainers: [

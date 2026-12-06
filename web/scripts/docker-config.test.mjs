@@ -43,6 +43,8 @@ for (const [name, env] of [
   ['URL with a path', { ...valid, API_BASE_URL: 'https://api.example.test/api' }],
   ['quote injection', { ...valid, API_BASE_URL: 'https://x.test","apiBaseUrl":"https://evil.test' }],
   ['CSP injection', { ...valid, API_BASE_URL: 'https://x.test; script-src *' }],
+  ['newline injection', { ...valid, API_BASE_URL: 'https://x.test\n; script-src *' }],
+  ['newline in region', { ...valid, TM_REGION: 'northeurope\n"evil' }],
   ['region with uppercase', { ...valid, TM_REGION: 'NorthEurope' }],
 ]) {
   test(`S-01-09 refuses to start on ${name}`, { skip }, () => {

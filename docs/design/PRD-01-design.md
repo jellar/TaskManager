@@ -122,7 +122,7 @@ flowchart LR
     acr[Container Registry<br/>admin user off]
     cae[Container Apps env<br/>Consumption, Log Analytics]
     api[ca-api<br/>external ingress, min 1<br/>init container: migrator]
-    wrk[ca-worker<br/>internal ingress for probes, min 1]
+    wrk[ca-worker<br/>no ingress, min 1]
     swa[ca-web: nginx<br/>SPA + config.json]
     sql[(Azure SQL<br/>Entra-only auth<br/>GP serverless)]
     st[(Storage<br/>shared key off)]
@@ -132,10 +132,11 @@ flowchart LR
   end
   idApi[[id-api]] --> api
   idWrk[[id-worker]] --> wrk
-  idMig[[id-migrator]] --> api
+  idMig[[id-migrator]] -- init container only --> api
+  idWeb[[id-web]] --> swa
   api --> sql & st & sb & kv
   wrk --> sql & sb & kv
-  acr -. AcrPull .-> idApi & idWrk
+  acr -. AcrPull .-> idApi & idWrk & idWeb
   idMig -. SQL Entra admin .-> sql
 ```
 
@@ -156,15 +157,17 @@ azd environments already hold env + region, and production values stay out of gi
 | --- | --- |
 | `id-api` | AcrPull (ACR); Key Vault Secrets User; Storage Blob Data Contributor; Azure Service Bus Data Sender; DB user `db_datareader`, `db_datawriter` |
 | `id-worker` | AcrPull; Key Vault Secrets User; Azure Service Bus Data Receiver + Sender; DB user `db_datareader`, `db_datawriter` |
-| `id-migrator` | SQL server Entra admin (only identity with DDL rights) |
-| GitHub OIDC app (per environment) | Contributor + User Access Administrator on the RG (azd provision); AcrPush |
+| `id-web` | AcrPull only (image pull; `identitySettings` lifecycle `None`, so nginx never gets a token) — S-01-09 |
+| `id-migrator` | SQL server Entra admin (only identity with DDL rights); exposed to the migrator init container only (`identitySettings` lifecycle `Init`) |
+| GitHub OIDC app (per environment) | Contributor + Role Based Access Control Administrator on the **subscription** (`main.bicep` creates the RG), the latter conditioned to the five data-plane roles above for service principals only; Contributor covers image push (as built in S-01-09, `infra/README.md`) |
 
 Storage `allowSharedKeyAccess: false`, Service Bus `disableLocalAuth: true`, Key Vault RBAC mode, purge protection on.
 SQL `azureADOnlyAuthentication: true`, public network access enabled with the "Allow Azure services" rule only
 **[Decision — risk accepted for staging; private endpoints before PRD-13]**.
 
 **Migrations — [Decision]:** the API container app runs `TaskManager.Migrator` as an **init container** (same release
-pipeline, own image, env `AZURE_CLIENT_ID=<id-migrator client id>`). On each new revision it:
+pipeline, own image, env `AZURE_CLIENT_ID=<id-migrator client id>`). Each time a replica starts (new revision, scale-out,
+restart) it:
 1. applies EF migrations (`Database.MigrateAsync()`; EF's migration lock serialises replicas),
 2. ensures database users for `id-api`/`id-worker` with `CREATE USER [name] WITH SID = <client id as SID>, TYPE = E`
    (no Entra directory lookup needed) and grants roles — idempotent,
@@ -206,7 +209,7 @@ the exact diff for you to apply (protected path).
 | Spoofing | CI deploying to Azure | GitHub OIDC federated credential scoped to `environment:staging`; no client secrets; `production` environment needs reviewer |
 | Spoofing | Service-to-service | User-assigned managed identities; local auth disabled on Storage/Service Bus/SQL |
 | Tampering | Container images | ACR admin user disabled; pull via AcrPull identity; images tagged by commit SHA; Dependabot for base images |
-| Tampering | Schema changes | Only `id-migrator` has DDL; app identities get data-reader/writer only |
+| Tampering | Schema changes | Only `id-migrator` has DDL, and only the init container can get its token (`identitySettings`); app identities get data-reader/writer only |
 | Repudiation | Deploys | GitHub environment approvals and run logs; azd deployment history in the RG |
 | Information disclosure | Health endpoints | Return check names and status only; no exception text or connection details |
 | Information disclosure | Error responses | problem+json without stack traces outside Development |
@@ -358,6 +361,12 @@ Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, work
 - **`/health/ready` cached for 5 s** (output-cache policy: healthy and unhealthy, query string ignored, concurrent calls
   coalesced), so the public endpoint cannot multiply SQL load. Probes send `Host: localhost`; `AllowedHosts` is the
   ingress host plus `localhost`.
+- **Identities scoped per container** (`identitySettings`, S-01-09 security review): the migrator identity is available
+  to the init container only, so the internet-facing API process can never get a database-owner token; `id-api` and
+  `id-worker` are `Main`, `id-web` is `None` (image pull only). A policy test checks every assigned identity.
+- **Deploy principal**: Contributor plus a *conditioned* Role Based Access Control Administrator (only the stamp's five
+  data-plane roles, only to service principals) instead of User Access Administrator; a policy test keeps the README's
+  role list equal to the roles `stamp.bicep` grants.
 - Storage, Service Bus and Key Vault: RBAC and `AZURE_CLIENT_ID` are in place, but no code uses them yet (PRD-03+), so AC2 is
   verified for SQL only.
 
@@ -380,9 +389,10 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
 | ID | Risk | Mitigation |
 | --- | --- | --- |
 | R1 | Aspire JavaScript hosting API details differ from this note | Verify against aspire.dev in S-01-04; adjust note in the PR |
-| R2 | azd cannot publish an image-only `migrator` service | `predeploy` hook builds/pushes it (designed fallback) |
+| R2 | azd cannot publish an image-only `migrator` service | Resolved in S-01-09: the migrator ships inside the API image, no hook needed |
 | R3 | Staging SQL reachable from any Azure tenant's network (auth still required) | Entra-only auth; private endpoints story before PRD-13 |
 | R4 | This sandbox has no .NET SDK, Docker or Azure access | Add the .NET 10 SDK to the cloud environment before S-01-01; Docker-dependent tests run in CI; Azure steps run by you |
 | R5 | NetArchTest compatibility with .NET 10 | Resolved in S-01-06: maintained fork NetArchTest.eNhancedEdition works on .NET 10 |
+| R6 | Readiness probes (API, Worker) reach SQL every 10 s, so the serverless database never auto-pauses: staging pays for its minimum vCores around the clock | Accepted for staging (S-01-09). Options if cost matters: point the Worker readiness probe at `/health/live` (it has no ingress) and lengthen the API interval, or scale staging to zero outside working hours |
 
 **Open questions:** none blocking. Production region rollout (UK South) is PRD-13.
