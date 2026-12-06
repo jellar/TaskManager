@@ -1,17 +1,51 @@
 version: 2
+# Platform-aligned packages are pinned to the platform's major version (and TypeScript to Angular's range).
+# Platform upgrades (.NET 11, Angular 23, Node 24) happen deliberately, all packages together, with an ADR.
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: weekly }
     groups: { nuget-minor: { update-types: [minor, patch] } }
+    ignore:
+      # Major versions of these track the .NET major (11.x targets .NET 11; e.g. ApiDescription.Server 11
+      # ships no net10.0 tool and breaks the build-time OpenAPI document).
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      # EF Core 10 is built against SqlClient 6.x.
+      - dependency-name: "Microsoft.Data.SqlClient"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
     groups: { npm-minor: { update-types: [minor, patch] } }
+    ignore:
+      # Angular 22 requires typescript >=6.0 <6.1 (peer dependency of @angular/build and compiler-cli).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Angular and its tooling move together, one major at a time (ng update).
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "angular-eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-eslint/*"
+        update-types: ["version-update:semver-major"]
+      # Types must match the Node 22 runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /tests/e2e
     schedule: { interval: weekly }
     groups: { e2e-minor: { update-types: [minor, patch] } }
+    ignore:
+      # Types must match the Node 22 runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
