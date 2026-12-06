@@ -77,15 +77,18 @@ az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "/s
 
 # Role assignments: only the data-plane roles the stamp grants, only to service principals (managed identities).
 # Keep this list in step with roleDefinitionIdOrName in modules/stamp.bicep (a policy test checks it).
+# The condition uses NOT rather than "!", so bash/zsh history expansion cannot mangle it when pasted.
 ROLES=""
 for role in "AcrPull" "Key Vault Secrets User" "Storage Blob Data Contributor" \
             "Azure Service Bus Data Sender" "Azure Service Bus Data Receiver"; do
-  ROLES="$ROLES${ROLES:+, }$(az role definition list --name "$role" --query '[0].name' -o tsv)"
+  id=$(az role definition list --name "$role" --query '[0].name' -o tsv)
+  if [ -z "$id" ]; then echo "Role not found: $role - stop here" >&2; ROLES="MISSING"; break; fi
+  ROLES="$ROLES${ROLES:+, }$id"
 done
-CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR \
+CONDITION="((NOT (ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR \
 (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES} AND \
 @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'})) \
-AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR \
+AND ((NOT (ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR \
 (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ROLES} AND \
 @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'}))"
 az role assignment create --assignee "$CLIENT_ID" --role "Role Based Access Control Administrator" \
