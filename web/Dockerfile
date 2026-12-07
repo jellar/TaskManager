@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY --from=build /src/dist/web/browser /usr/share/nginx/html
 COPY docker/default.conf.template docker/security-headers.inc.template /etc/nginx/templates/
 COPY --chmod=755 docker/05-taskmanager-config.sh /docker-entrypoint.d/
