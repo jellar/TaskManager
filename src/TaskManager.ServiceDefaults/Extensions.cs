@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.Exporter;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -62,14 +64,41 @@ public static class ServiceDefaultsExtensions
                     options.Filter = context => !context.Request.Path.StartsWithSegments("/health"))
                 .AddHttpClientInstrumentation());
 
-        // OTLP is set by Aspire locally. Azure Monitor export is added in S-01-10.
+        // Local: Aspire sets the OTLP endpoint (dashboard). Azure: the stamp sets the App Insights connection string.
+        // service.name comes from OTEL_SERVICE_NAME (taskmanager-api / taskmanager-worker in Azure, S-01-10).
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
         {
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[AppInsightsConnectionStringKey]))
+        {
+            var connectionString = builder.Configuration[AppInsightsConnectionStringKey];
+            var credential = CreateTelemetryCredential(builder.Configuration["AZURE_CLIENT_ID"]);
+            builder.Services.AddOpenTelemetry().UseAzureMonitorExporter(options =>
+            {
+                options.ConnectionString = connectionString;
+                // App Insights accepts Entra-authenticated telemetry only (local auth is off in the stamp).
+                options.Credential = credential;
+                // Live Metrics streams request and exception samples to another endpoint; not needed (S-01-10).
+                options.EnableLiveMetrics = false;
+            });
+        }
+
         return builder;
     }
+
+    /// <summary>Configuration key the stamp sets on the API and Worker container apps (S-01-10).</summary>
+    public const string AppInsightsConnectionStringKey = "APPLICATIONINSIGHTS_CONNECTION_STRING";
+
+    /// <summary>
+    /// The container app's user-assigned identity (AZURE_CLIENT_ID); without it, no credential, so App Insights with
+    /// local auth disabled rejects the telemetry instead of the app silently probing other credential sources.
+    /// </summary>
+    internal static ManagedIdentityCredential? CreateTelemetryCredential(string? clientId) =>
+        string.IsNullOrWhiteSpace(clientId)
+            ? null
+            : new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(clientId));
 
     /// <summary>
     /// Maps /health/live (process up) and /health/ready (dependencies tagged "ready") in all environments.

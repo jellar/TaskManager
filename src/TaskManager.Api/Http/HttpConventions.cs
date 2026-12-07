@@ -51,6 +51,8 @@ internal static class HttpConventions
     public static WebApplication UseHttpConventions(this WebApplication app)
     {
         app.UseMiddleware<CorrelationIdMiddleware>();
+        // PRD-02: authentication goes before this, so the tenant is known when the span and log scope are enriched.
+        app.UseMiddleware<TenantTelemetryMiddleware>();
         // CORS before the exception handler so error responses stay readable by the SPA.
         app.UseCors(SpaCorsPolicy);
         app.UseExceptionHandler();
