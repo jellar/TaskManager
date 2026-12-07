@@ -37,5 +37,10 @@
 - Host filtering: `AllowedHosts` is `*` only in `appsettings.Development.json`; each stamp sets its real hostnames.
 - Never return build metadata (commit SHA) from anonymous endpoints; use `AppVersion.Current`.
 - Logging: structured (`LoggerMessage` source generators), include `TenantId`, never log PII or prompt text.
+- Telemetry (S-01-10): ServiceDefaults exports OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Aspire) and to App Insights when
+  `APPLICATIONINSIGHTS_CONNECTION_STRING` is set (Entra auth with the app identity, Live Metrics off). Tenant enrichment goes
+  through `ITenantIdAccessor` (`tenant.id` span tag, `TenantId` log scope); never add request/response body or header logging
+  (`AddHttpLogging`/`W3CLogging` are blocked by an architecture test) and keep `Microsoft.AspNetCore` at `Warning` — its
+  Information request logs contain full URLs (`TelemetryPrivacyTests` fails otherwise).
 - AI: only via `IAiGateway` (see `prompts/CLAUDE.md`).
 - Public API changes: update OpenAPI (built-in `Microsoft.AspNetCore.OpenApi`) and regenerate the Angular client.
