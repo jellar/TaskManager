@@ -1,5 +1,5 @@
 // Shared resources of one regional stamp (S-01-08). The container apps themselves are deployed per service by
-// `azd deploy` from infra/app/*.bicep (S-01-09); alerts and the workbook come in S-01-10, AI resources in PRD-08
+// `azd deploy` from infra/app/*.bicep (S-01-09); the 5xx alert and the workbook are S-01-10; AI resources come in PRD-08
 // and AI Search in PRD-11.
 // No keys or connection strings anywhere: every service-to-service call uses a managed identity + RBAC.
 param location string
@@ -7,6 +7,7 @@ param environmentName string
 param environmentType string
 param sqlSkuName string
 param tags object
+param alertEmail string
 
 var envCode = { dev: 'dev', staging: 'stg', production: 'prd' }[environmentType]
 var regionCode = { westeurope: 'weu', northeurope: 'neu', uksouth: 'uks', ukwest: 'ukw' }[location]
@@ -34,6 +35,8 @@ module logs 'br/public:avm/res/operational-insights/workspace:0.16.2' = {
   }
 }
 
+// Telemetry only with Entra auth (the apps' identities publish; no instrumentation-key ingestion) and with client IPs
+// masked (personal data). S-01-10.
 module appInsights 'br/public:avm/res/insights/component:0.8.0' = {
   name: 'stamp-appinsights'
   params: {
@@ -42,6 +45,21 @@ module appInsights 'br/public:avm/res/insights/component:0.8.0' = {
     tags: tags
     workspaceResourceId: logs.outputs.resourceId
     applicationType: 'web'
+    disableLocalAuth: true
+    disableIpMasking: false
+    retentionInDays: 30
+    roleAssignments: [
+      {
+        principalId: apiIdentity.outputs.principalId
+        principalType: 'ServicePrincipal'
+        roleDefinitionIdOrName: 'Monitoring Metrics Publisher'
+      }
+      {
+        principalId: workerIdentity.outputs.principalId
+        principalType: 'ServicePrincipal'
+        roleDefinitionIdOrName: 'Monitoring Metrics Publisher'
+      }
+    ]
   }
 }
 
@@ -231,7 +249,30 @@ module serviceBus 'br/public:avm/res/service-bus/namespace:0.17.2' = {
   }
 }
 
+// --- Alerts and workbook (S-01-10) -----------------------------------------------------------------
+module alerts 'alerts.bicep' = {
+  name: 'stamp-alerts'
+  params: {
+    location: location
+    baseName: baseName
+    tags: tags
+    appInsightsResourceId: appInsights.outputs.resourceId
+    alertEmail: alertEmail
+  }
+}
+
+module workbook 'workbook.bicep' = {
+  name: 'stamp-workbook'
+  params: {
+    location: location
+    baseName: baseName
+    tags: tags
+    appInsightsResourceId: appInsights.outputs.resourceId
+  }
+}
+
 // --- Outputs: names, endpoints and client IDs only ----------------------------------------------------
+output appInsightsName string = appInsights.outputs.name
 output registryName string = registry.outputs.name
 output registryLoginServer string = registry.outputs.loginServer
 output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.name

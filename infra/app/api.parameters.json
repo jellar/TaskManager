@@ -11,6 +11,7 @@
     "workerIdentityName": { "value": "${WORKER_IDENTITY_NAME}" },
     "migratorIdentityName": { "value": "${MIGRATOR_IDENTITY_NAME}" },
     "sqlServerFqdn": { "value": "${SQL_SERVER_FQDN}" },
-    "sqlDatabaseName": { "value": "${SQL_DATABASE_NAME}" }
+    "sqlDatabaseName": { "value": "${SQL_DATABASE_NAME}" },
+    "appInsightsName": { "value": "${APPLICATIONINSIGHTS_NAME}" }
   }
 }

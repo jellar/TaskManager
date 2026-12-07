@@ -7,15 +7,22 @@ Rules: `infra/CLAUDE.md`.
 | --- | --- |
 | `main.bicep` | Subscription scope: creates `rg-taskmanager-<env>-<region>` and the stamp |
 | `modules/stamp.bicep` | Stamp resources via Azure Verified Modules (pinned versions) |
+| `modules/alerts.bicep`, `modules/workbook.bicep` | 5xx alert and operator workbook (S-01-10) |
+| `app/<service>.bicep` | Container app per service, deployed by `azd deploy` (S-01-09) |
 | `main.parameters.json` | Maps azd environment values to parameters (no environment-specific values committed) |
-| `tests/stamp.test.mjs` | Policy tests on the compiled template (residency, no keys, RBAC, tags, diagnostics) |
+| `tests/*.test.mjs` | Policy tests on the compiled templates (residency, no keys, RBAC, tags, diagnostics, telemetry) |
 
 ## What a stamp contains (S-01-08)
 
 Log Analytics (30 days) + App Insights · Key Vault (RBAC, purge protection) · Container Registry (no admin user) ·
 Container Apps environment (Consumption) · identities `id-api`, `id-worker`, `id-migrator` · Azure SQL (Entra-only,
 `id-migrator` is admin) with serverless database `taskmanager` · Storage (no shared keys, no public blobs) ·
-Service Bus Standard (no SAS, topic `domain-events`). Apps come in S-01-09, alerts/workbook in S-01-10.
+Service Bus Standard (no SAS, topic `domain-events`). Apps come in S-01-09.
+
+Observability (S-01-10): App Insights accepts only Entra-authenticated telemetry (`id-api` and `id-worker` are
+Monitoring Metrics Publisher) and masks client IPs. Workbook **TaskManager tm-`env`-`region`** (for example `TaskManager tm-stg-neu`) (portal → Monitor →
+Workbooks, or the App Insights resource → Workbooks) shows requests/min, p50/p95 latency and 5xx rate per service
+(`taskmanager-api`, `taskmanager-worker`). The alert fires when a service's 5xx rate is above 2% over 5 minutes.
 
 ## Validate locally (no Azure access needed)
 
@@ -31,6 +38,7 @@ node --test "infra/tests/*.test.mjs"                # BICEP=<path> if bicep is n
 azd auth login
 azd env new tm-staging-northeurope --location northeurope --subscription <subscription-id>
 azd env set TM_ENVIRONMENT_TYPE staging          # dev | staging | production (default staging)
+azd env set ALERT_EMAIL <operator email>          # 5xx alert notifications; leave unset for none
 azd provision --preview                           # what-if: review before creating anything
 azd provision
 ```
@@ -80,7 +88,7 @@ az role assignment create --assignee "$CLIENT_ID" --role Contributor --scope "/s
 # The condition uses NOT rather than "!", so bash/zsh history expansion cannot mangle it when pasted.
 ROLES=""
 for role in "AcrPull" "Key Vault Secrets User" "Storage Blob Data Contributor" \
-            "Azure Service Bus Data Sender" "Azure Service Bus Data Receiver"; do
+            "Azure Service Bus Data Sender" "Azure Service Bus Data Receiver" "Monitoring Metrics Publisher"; do
   id=$(az role definition list --name "$role" --query '[0].name' -o tsv)
   if [ -z "$id" ]; then echo "Role not found: $role - stop here" >&2; ROLES="MISSING"; break; fi
   ROLES="$ROLES${ROLES:+, }$id"
@@ -99,7 +107,7 @@ Replace `<owner>/<repo>` with the GitHub repository (case as shown on GitHub). T
 because the deploy job declares `environment:`; a branch subject would not match. Subscription scope is needed because
 `main.bicep` creates the resource group, so the subscription **must** be dedicated to this environment: Contributor
 there reaches everything in it. Role management is *Role Based Access Control Administrator* with a condition, not
-User Access Administrator (which amounts to Owner): the principal can only add or remove the five data-plane roles above,
+User Access Administrator (which amounts to Owner): the principal can only add or remove the six data-plane roles above,
 and only for service principals, so it cannot grant itself or anyone else more. Contributor can push images to the
 registry, so no AcrPush assignment is needed. In the GitHub environment settings, limit deployment branches to `main`.
 Narrow further before production (PRD-13).
@@ -129,5 +137,12 @@ Run it: Actions → Deploy → Run workflow → `staging`, `northeurope`.
 - `azd` keeps environments in `.azure/` (git-ignored). `azd config set auth.useAzCliAuth true` reuses an `az login`.
 - API revision stuck in *Activating* / *Failed*: read the `migrator` init container logs (command above). `Login failed for
   user '<token-identified principal>'` means the identity has no database user or the SQL Entra admin is wrong.
+- No telemetry in App Insights: the role assignment can take a few minutes after the first provision. Then check the
+  app logs for `Azure.Monitor.OpenTelemetry.Exporter` errors: 403 means the identity lacks Monitoring Metrics Publisher,
+  400 means no credential (`AZURE_CLIENT_ID` missing on the container app).
+- `azd provision` fails with `AuthorizationFailed` on a *Monitoring Metrics Publisher* role assignment: the deploy
+  principal was set up before S-01-10 and its condition lists five roles. Recreate the *Role Based Access Control
+  Administrator* assignment with the six-role loop above (`az role assignment delete --assignee "$CLIENT_ID" --role
+  "Role Based Access Control Administrator" --scope "/subscriptions/$SUBSCRIPTION_ID"`, then the create command).
 - `400 Bad Request` from the API on its own URL: `AllowedHosts` does not contain that host (set from the app name and the
   environment's default domain in `infra/app/api.bicep`).

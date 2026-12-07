@@ -9,8 +9,17 @@ param workerAppName string
 param workerIdentityName string
 param sqlServerFqdn string
 param sqlDatabaseName string
+@description('Stamp Application Insights component (S-01-10).')
+param appInsightsName string
 
 var location = resourceGroup().location
+
+// Telemetry (S-01-10): the connection string is read from the stamp component here, never passed through outputs
+// (local auth is disabled, so it identifies the resource but cannot ingest without the app identity's token).
+resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
+  name: appInsightsName
+}
+
 var tags = union(resourceGroup().tags, { 'azd-service-name': 'worker' })
 
 resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
@@ -53,6 +62,11 @@ resource worker 'Microsoft.App/containerApps@2025-01-01' = {
             }
             { name: 'Stamp__Region', value: location }
             { name: 'AllowedHosts', value: 'localhost' }
+            // Telemetry (S-01-10): the connection string identifies the component; ingestion needs the identity's token.
+            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+            { name: 'OTEL_SERVICE_NAME', value: 'taskmanager-worker' }
+            // The exporter's own usage metrics (statsbeat) go to a Microsoft endpoint outside the stamp; keep them off.
+            { name: 'APPLICATIONINSIGHTS_STATSBEAT_DISABLED', value: 'true' }
           ]
           probes: [
             {

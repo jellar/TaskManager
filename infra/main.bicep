@@ -18,6 +18,9 @@ param environmentType string = 'staging'
 @description('Cost centre tag value.')
 param costCenter string = 'taskmanager'
 
+@description('Operator email for the 5xx alert (ALERT_EMAIL in the azd environment). Empty: no notification.')
+param alertEmail string = ''
+
 @description('Azure SQL database SKU (General Purpose serverless by default, approved default Q2).')
 param sqlSkuName string = 'GP_S_Gen5_2'
 
@@ -44,6 +47,7 @@ module stamp 'modules/stamp.bicep' = {
     environmentType: environmentType
     sqlSkuName: sqlSkuName
     tags: tags
+    alertEmail: alertEmail
   }
 }
 
@@ -61,6 +65,7 @@ output API_IDENTITY_CLIENT_ID string = stamp.outputs.apiIdentityClientId
 output WORKER_IDENTITY_CLIENT_ID string = stamp.outputs.workerIdentityClientId
 output MIGRATOR_IDENTITY_CLIENT_ID string = stamp.outputs.migratorIdentityClientId
 // Inputs for the per-service deploy modules (infra/app/*.parameters.json) and the smoke test (S-01-09).
+output APPLICATIONINSIGHTS_NAME string = stamp.outputs.appInsightsName
 output API_IDENTITY_NAME string = stamp.outputs.apiIdentityName
 output WORKER_IDENTITY_NAME string = stamp.outputs.workerIdentityName
 output WEB_IDENTITY_NAME string = stamp.outputs.webIdentityName
