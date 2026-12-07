@@ -82,6 +82,9 @@ public static class ServiceDefaultsExtensions
                 options.Credential = credential;
                 // Live Metrics streams request and exception samples to another endpoint; not needed (S-01-10).
                 options.EnableLiveMetrics = false;
+                // Every request is exported: the 5xx alert and the workbook count requests (S-01-10 AC4).
+                options.TracesPerSecond = null;
+                options.SamplingRatio = 1.0F;
             });
         }
 

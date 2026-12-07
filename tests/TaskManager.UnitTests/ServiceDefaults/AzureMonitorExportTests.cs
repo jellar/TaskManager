@@ -1,5 +1,10 @@
 using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.Exporter;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using OpenTelemetry;
+using OpenTelemetry.Trace;
 
 namespace TaskManager.UnitTests.ServiceDefaults;
 
@@ -35,6 +40,37 @@ public sealed class AzureMonitorExportTests
 
         Assert.True(HasService(builder, "AzureMonitor"));
         Assert.True(HasService(builder, "Otlp"));
+    }
+
+    [Fact]
+    public void Should_ConfigureExporterWithIdentityAndWithoutLiveMetrics_When_RunningInAzure()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration[ServiceDefaultsExtensions.AppInsightsConnectionStringKey] = ConnectionString;
+        builder.Configuration["AZURE_CLIENT_ID"] = "11111111-1111-1111-1111-111111111111";
+
+        builder.AddServiceDefaults();
+        using var host = builder.Build();
+
+        var options = host.Services.GetRequiredService<IOptionsMonitor<AzureMonitorExporterOptions>>().Get(Options.DefaultName);
+        Assert.Equal(ConnectionString, options.ConnectionString);
+        Assert.IsType<ManagedIdentityCredential>(options.Credential);
+        Assert.False(options.EnableLiveMetrics);
+        Assert.Null(options.TracesPerSecond);
+        Assert.Equal(1.0F, options.SamplingRatio);
+    }
+
+    [Fact]
+    public void Should_NameTheServiceFromConfiguration_When_OtelServiceNameIsSet()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration["OTEL_SERVICE_NAME"] = "taskmanager-api";
+
+        builder.AddServiceDefaults();
+        using var host = builder.Build();
+
+        var resource = host.Services.GetRequiredService<TracerProvider>().GetResource();
+        Assert.Contains(resource.Attributes, a => a.Key == "service.name" && Equals(a.Value, "taskmanager-api"));
     }
 
     [Fact]

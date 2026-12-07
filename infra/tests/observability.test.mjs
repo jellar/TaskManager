@@ -58,6 +58,8 @@ describe('S-01-10 observability', () => {
   test('App Insights: Entra-only ingestion, client IPs masked, workspace-based, 30-day retention', () => {
     assert.equal(param('stamp-appinsights', 'disableLocalAuth'), true);
     assert.equal(param('stamp-appinsights', 'disableIpMasking'), false);
+    // Workspace-based: the workspace's retention is what applies; the component's value is kept in step.
+    assert.equal(param('stamp-logs', 'dataRetention'), 30);
     assert.equal(param('stamp-appinsights', 'retentionInDays'), 30);
     assert.match(text(param('stamp-appinsights', 'workspaceResourceId')), /reference\('logs'\)/);
   });
@@ -81,11 +83,15 @@ describe('S-01-10 observability', () => {
     assert.match(text(criterion.threshold), /thresholdPercent/);
     assert.equal(module('stamp-alerts').properties.template.parameters.thresholdPercent.defaultValue, 2);
     const query = text(module('stamp-alerts').properties.template.variables.failureRateQuery);
-    assert.match(query, /countif\(toint\(resultCode\) >= 500\)/);
+    assert.match(query, /Total = sum\(itemCount\), Failed = sumif\(itemCount, toint\(resultCode\) >= 500\)/);
+    assert.doesNotMatch(query, /count\(\)/, 'count rows hides sampled requests; use sum(itemCount)');
     assert.match(query, /by cloud_RoleName/);
     // Aggregates only: the alert payload must not carry tenant data.
     assert.doesNotMatch(query, /tenant|customDimensions|user_/i);
     assert.match(text(alert.scopes.value), /appinsights|components/i);
+    assert.deepEqual(criterion.failingPeriods, { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 });
+    // Notifications reach the action group when there is one (an alert that emails nobody would pass silently otherwise).
+    assert.match(text(alert.actions), /hasEmail.*actionGroupResourceIds.*stamp-alerts-actiongroup.*outputs\.resourceId/);
   });
 
   test('alert email comes from the azd environment and the action group exists only when it is set', () => {
@@ -104,8 +110,10 @@ describe('S-01-10 observability', () => {
       'bin(timestamp, 1m), cloud_RoleName',
       'percentile(duration, 50)',
       'percentile(duration, 95)',
-      'countif(toint(resultCode) >= 500)',
+      'sumif(itemCount, toint(resultCode) >= 500)',
+      'fallbackResourceIds',
       "Microsoft.Insights/workbooks",
+      'cloud_RoleName startswith \\"taskmanager-\\"',
     ]) {
       assert.ok(workbook.includes(fragment), `workbook lacks ${fragment}`);
     }

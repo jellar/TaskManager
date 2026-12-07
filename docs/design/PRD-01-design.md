@@ -380,11 +380,16 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
   HTTP and runtime instrumentation (with the `/health` filter); the distro would register them a second time. Live Metrics
   is off (it streams request and exception samples to a second endpoint) and statsbeat is off
   (`APPLICATIONINSIGHTS_STATSBEAT_DISABLED`; it would report to a Microsoft endpoint in West Europe even for UK stamps).
+  Sampling is off (`SamplingRatio = 1`, no rate limit) so the alert and workbook see every request; their KQL uses
+  `sum(itemCount)` anyway. The exporter's offline retry storage stays on: it writes to the container's temp disk inside the
+  stamp. `Microsoft.AspNetCore` and `System.Net.Http.HttpClient` stay at `Warning` in every appsettings file (URLs, with
+  paths and queries, are logged at Information); an architecture test checks it.
 - **Entra-only ingestion.** The exporter authenticates with the app's user-assigned identity (`AZURE_CLIENT_ID`); the stamp
   sets `disableLocalAuth: true` and grants Monitoring Metrics Publisher to `id-api` and `id-worker`. The connection string is
   read in `infra/app/<service>.bicep` from an `existing` reference, never passed through outputs.
 - **Client IP masking turned on.** The AVM component module defaults `disableIpMasking` to `true`; S-01-08 inherited it, so
-  client IPs were stored in full. Now `false`, with a policy test. Retention set to 30 days.
+  client IPs were stored in full. Now `false`, with a policy test. Retention is the workspace's 30 days (the component's
+  `retentionInDays` is set to match but is ignored for workspace-based components).
 - **`ITenantIdAccessor` is resolved per request** (`InvokeAsync` parameter), so PRD-02 can register a scoped implementation;
   the middleware must then run after authentication (comment in `HttpConventions`). Enrichment logic is
   `TenantTelemetry.Enrich` in Infrastructure so the Worker can reuse it per message.
@@ -423,5 +428,7 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
 | R5 | NetArchTest compatibility with .NET 10 | Resolved in S-01-06: maintained fork NetArchTest.eNhancedEdition works on .NET 10 |
 | R6 | Readiness probes (API, Worker) reach SQL every 10 s, so the serverless database never auto-pauses: staging pays for its minimum vCores around the clock | Accepted for staging (S-01-09). Options if cost matters: point the Worker readiness probe at `/health/live` (it has no ingress) and lengthen the API interval, or scale staging to zero outside working hours |
 | R7 | The 5xx alert has no minimum request count, so low staging traffic makes it noisy (one failure in a handful of requests) | Accepted as specified (2% over 5 min); add `Total >= N` to the query if it proves noisy |
+| R8 | Personal data can still reach telemetry through exception messages (logged and recorded as span events) and through route segments (`url.path` is recorded in full; only query values are redacted) | No endpoint carries personal data yet (S-01-10). PRD-02/03: redact exception messages with `Microsoft.Extensions.Compliance.Redaction`, never put personal data in route segments (IDs only), and extend `TelemetryPrivacyTests` with each new endpoint |
+| R9 | The deploy principal may assign the stamp's data roles to any service principal, including itself | Accepted for staging (dedicated subscription, `staging` environment limited to `main`). Before PRD-13: add `PrincipalId GuidNotEquals {deploy SP object ID}` to the README condition |
 
 **Open questions:** none blocking. Production region rollout (UK South) is PRD-13.

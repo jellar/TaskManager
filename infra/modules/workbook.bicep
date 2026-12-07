@@ -12,7 +12,7 @@ var perService = '| where cloud_RoleName startswith "taskmanager-"'
 var queries = [
   {
     title: 'Requests per minute'
-    query: 'requests ${perService}\n| summarize Requests = count() by bin(timestamp, 1m), cloud_RoleName'
+    query: 'requests ${perService}\n| summarize Requests = sum(itemCount) by bin(timestamp, 1m), cloud_RoleName'
     visualization: 'timechart'
   }
   {
@@ -22,18 +22,20 @@ var queries = [
   }
   {
     title: 'Failure rate (% 5xx)'
-    query: 'requests ${perService}\n| summarize FailureRatePercent = 100.0 * countif(toint(resultCode) >= 500) / count() by bin(timestamp, 5m), cloud_RoleName'
+    query: 'requests ${perService}\n| summarize FailureRatePercent = 100.0 * sumif(itemCount, toint(resultCode) >= 500) / sum(itemCount) by bin(timestamp, 5m), cloud_RoleName'
     visualization: 'timechart'
   }
   {
     title: 'Per service'
-    query: 'requests ${perService}\n| summarize Requests = count(), p50 = percentile(duration, 50), p95 = percentile(duration, 95), FailureRatePercent = round(100.0 * countif(toint(resultCode) >= 500) / count(), 2) by cloud_RoleName'
+    query: 'requests ${perService}\n| summarize Requests = sum(itemCount), p50 = percentile(duration, 50), p95 = percentile(duration, 95), FailureRatePercent = round(100.0 * sumif(itemCount, toint(resultCode) >= 500) / sum(itemCount), 2) by cloud_RoleName'
     visualization: 'table'
   }
 ]
 
 var definition = {
   version: 'Notebook/1.0'
+  // Opens on the stamp component when launched from Monitor > Workbooks, not only from the component itself.
+  fallbackResourceIds: [appInsightsResourceId]
   items: concat(
     [
       {

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 using TaskManager.Infrastructure.Telemetry;
 
@@ -46,6 +47,9 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
         Assert.Equal(TenantA.ToString(), ping.GetTagItem(TenantTelemetry.TagName));
         var record = Assert.Single(host.Services.GetFakeLogCollector().GetSnapshot(), r => r.Message == "inside request");
         Assert.Contains(ScopeValues(record), kv => kv.Key == TenantTelemetry.ScopeKey && Equals(kv.Value, TenantA.ToString()));
+        // What the exporters (App Insights, Aspire) receive: the scope must survive the OpenTelemetry log pipeline too.
+        Assert.Contains(ExportedLogScopes(host, "inside request"),
+            kv => kv.Key == TenantTelemetry.ScopeKey && Equals(kv.Value, TenantA.ToString()));
     }
 
     [Fact]
@@ -73,11 +77,16 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
         using var ok = await client.GetAsync(new Uri($"/api/v1/ping{query}", UriKind.Relative), Ct);
         using var echoed = await client.PostAsJsonAsync(new Uri("/api/v1/ping/echo", UriKind.Relative), new { message = $"{BodyText} {Email}" }, Ct);
         using var invalid = await client.PostAsJsonAsync(new Uri("/api/v1/ping/echo", UriKind.Relative), new { message = new string('x', 201) + Email }, Ct);
+        using var inside = await client.GetAsync(new Uri($"/__log{query}", UriKind.Relative), Ct);
         using var failed = await client.GetAsync(new Uri($"/__throw{query}", UriKind.Relative), Ct);
         await WaitForSpanAsync(spans, "/__throw");
 
         var records = host.Services.GetFakeLogCollector().GetSnapshot();
-        Assert.Contains(records, r => r.Level == LogLevel.Error); // the collector saw the failure, so it was listening
+        // Both collectors were listening at Information and Error, so an empty scan cannot pass by accident.
+        Assert.Contains(records, r => r.Level == LogLevel.Information && r.Message == "inside request");
+        Assert.Contains(records, r => r.Level == LogLevel.Error);
+        Assert.Contains(ExportedLogs(host), r => r.LogLevel == LogLevel.Information && r.Body == "inside request");
+        Assert.Contains(ExportedLogs(host), r => r.LogLevel == LogLevel.Error);
         foreach (var record in records)
         {
             var logged = string.Join('\n', [
@@ -89,9 +98,15 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
             AssertNoPersonalData(logged, $"log {record.Category}");
         }
 
-        foreach (var span in Snapshot(spans))
+        foreach (var (category, text) in ExportedLogTexts(host))
         {
-            var tagged = string.Join('\n', span.TagObjects.Select(t => $"{t.Key}={t.Value}"));
+            AssertNoPersonalData(text, $"exported log {category}");
+        }
+
+        foreach (var span in spans.Snapshot())
+        {
+            var tagged = string.Join('\n', span.TagObjects.Select(t => $"{t.Key}={t.Value}")
+                .Concat(span.Events.SelectMany(e => e.Tags.Select(t => $"{e.Name}:{t.Key}={t.Value}"))));
             AssertNoPersonalData($"{span.DisplayName}\n{tagged}", $"span {span.DisplayName}");
         }
     }
@@ -105,9 +120,9 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
     }
 
     /// <summary>Production settings, fake log collector, in-memory span exporter, and two test-only routes.</summary>
-    private WebApplicationFactory<Program> Host(ITenantIdAccessor? tenant, out List<Activity> spans)
+    private WebApplicationFactory<Program> Host(ITenantIdAccessor? tenant, out SynchronizedList<Activity> spans)
     {
-        var exported = new List<Activity>();
+        var exported = new SynchronizedList<Activity>();
         spans = exported;
         return factory.WithWebHostBuilder(b => b
             .UseEnvironment("Production")
@@ -116,6 +131,7 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
             .ConfigureServices(s =>
             {
                 s.ConfigureOpenTelemetryTracerProvider(t => t.AddInMemoryExporter(exported));
+                s.ConfigureOpenTelemetryLoggerProvider(l => l.AddInMemoryExporter(s.ExportedLogs()));
                 s.AddTransient<IStartupFilter, TestRoutes>();
                 if (tenant is not null)
                 {
@@ -124,15 +140,56 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
             }));
     }
 
+    /// <summary>Log records as the OpenTelemetry exporters see them (body, attributes, scopes, exception).</summary>
+    private static List<LogRecord> ExportedLogs(WebApplicationFactory<Program> host)
+    {
+        return host.Services.GetRequiredService<ExportedLogList>().Snapshot();
+    }
+
+    private static List<KeyValuePair<string, object?>> ExportedLogScopes(WebApplicationFactory<Program> host, string body)
+    {
+        var scopes = new List<KeyValuePair<string, object?>>();
+        foreach (var record in ExportedLogs(host).Where(r => r.Body == body || r.FormattedMessage == body))
+        {
+            record.ForEachScope(CollectScope, scopes);
+        }
+
+        return scopes;
+    }
+
+    private static void CollectScope(LogRecordScope scope, List<KeyValuePair<string, object?>> list)
+    {
+        foreach (var item in scope)
+        {
+            list.Add(item);
+        }
+    }
+
+    private static IEnumerable<(string Category, string Text)> ExportedLogTexts(WebApplicationFactory<Program> host)
+    {
+        foreach (var record in ExportedLogs(host))
+        {
+            var scopes = new List<KeyValuePair<string, object?>>();
+            record.ForEachScope(CollectScope, scopes);
+            yield return (record.CategoryName ?? string.Empty, string.Join('\n', [
+                record.Body,
+                record.FormattedMessage,
+                record.Exception?.ToString(),
+                .. (record.Attributes ?? []).Select(kv => $"{kv.Key}={kv.Value}"),
+                .. scopes.Select(kv => $"{kv.Key}={kv.Value}"),
+            ]));
+        }
+    }
+
     private static IEnumerable<KeyValuePair<string, object?>> ScopeValues(FakeLogRecord record) =>
         record.Scopes.OfType<IEnumerable<KeyValuePair<string, object?>>>().SelectMany(s => s);
 
-    private static async Task<Activity> WaitForSpanAsync(List<Activity> spans, string path)
+    private static async Task<Activity> WaitForSpanAsync(SynchronizedList<Activity> spans, string path)
     {
         // The server span ends just after the client receives the response.
         for (var i = 0; i < 100; i++)
         {
-            if (Snapshot(spans).FirstOrDefault(a => a.GetTagItem("url.path") as string == path) is { } span)
+            if (spans.Snapshot().FirstOrDefault(a => a.GetTagItem("url.path") as string == path) is { } span)
             {
                 return span;
             }
@@ -141,14 +198,6 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
         }
 
         throw new InvalidOperationException($"No span for {path}");
-    }
-
-    private static List<Activity> Snapshot(List<Activity> spans)
-    {
-        lock (spans)
-        {
-            return [.. spans];
-        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "inside request")]
@@ -174,4 +223,58 @@ public sealed partial class TelemetryPrivacyTests(WebApplicationFactory<Program>
     {
         public Guid? TenantId => id;
     }
+}
+
+/// <summary>Per-host list the in-memory OpenTelemetry log exporter writes to.</summary>
+internal sealed class ExportedLogList : SynchronizedList<LogRecord>;
+
+internal static class ExportedLogListExtensions
+{
+    /// <summary>Registers (once) and returns the host's exported-log list.</summary>
+    public static ExportedLogList ExportedLogs(this IServiceCollection services)
+    {
+        if (services.FirstOrDefault(d => d.ServiceType == typeof(ExportedLogList))?.ImplementationInstance is ExportedLogList existing)
+        {
+            return existing;
+        }
+
+        var list = new ExportedLogList();
+        services.AddSingleton(list);
+        return list;
+    }
+}
+
+/// <summary>
+/// Collection the in-memory exporters add to from server threads while a test reads it: every access takes the same lock.
+/// </summary>
+internal class SynchronizedList<T> : ICollection<T>
+{
+    private readonly List<T> items = [];
+    private readonly Lock gate = new();
+
+    public int Count { get { lock (gate) { return items.Count; } } }
+
+    public bool IsReadOnly => false;
+
+    public List<T> Snapshot()
+    {
+        lock (gate)
+        {
+            return [.. items];
+        }
+    }
+
+    public void Add(T item) { lock (gate) { items.Add(item); } }
+
+    public void Clear() { lock (gate) { items.Clear(); } }
+
+    public bool Contains(T item) { lock (gate) { return items.Contains(item); } }
+
+    public void CopyTo(T[] array, int arrayIndex) { lock (gate) { items.CopyTo(array, arrayIndex); } }
+
+    public bool Remove(T item) { lock (gate) { return items.Remove(item); } }
+
+    public IEnumerator<T> GetEnumerator() => Snapshot().GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }

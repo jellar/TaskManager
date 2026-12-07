@@ -16,9 +16,10 @@ param thresholdPercent int = 2
 var hasEmail = !empty(alertEmail)
 
 // Requests with a server error, as a percentage of all requests, per service in the evaluation window.
+// sum(itemCount) counts requests, not rows, so the rate stays right if sampling is ever turned on.
 var failureRateQuery = '''
 requests
-| summarize Total = count(), Failed = countif(toint(resultCode) >= 500) by cloud_RoleName
+| summarize Total = sum(itemCount), Failed = sumif(itemCount, toint(resultCode) >= 500) by cloud_RoleName
 | where Total > 0
 | extend FailureRatePercent = 100.0 * Failed / Total
 '''

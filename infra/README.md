@@ -137,12 +137,23 @@ Run it: Actions → Deploy → Run workflow → `staging`, `northeurope`.
 - `azd` keeps environments in `.azure/` (git-ignored). `azd config set auth.useAzCliAuth true` reuses an `az login`.
 - API revision stuck in *Activating* / *Failed*: read the `migrator` init container logs (command above). `Login failed for
   user '<token-identified principal>'` means the identity has no database user or the SQL Entra admin is wrong.
-- No telemetry in App Insights: the role assignment can take a few minutes after the first provision. Then check the
-  app logs for `Azure.Monitor.OpenTelemetry.Exporter` errors: 403 means the identity lacks Monitoring Metrics Publisher,
-  400 means no credential (`AZURE_CLIENT_ID` missing on the container app).
+- No telemetry in App Insights: the role assignment can take a few minutes after the first provision. The exporter
+  reports its own failures through an EventSource, not the app logs. To see them, put an `OTEL_DIAGNOSTICS.json`
+  (`{"LogDirectory": "/tmp", "FileSize": 1024, "LogLevel": "Warning"}`) in the app's working directory (`/app`), or run
+  the image locally with the same settings. In those logs, 403 means the identity lacks Monitoring Metrics Publisher and
+  400/401 means no credential (`AZURE_CLIENT_ID` missing on the container app).
 - `azd provision` fails with `AuthorizationFailed` on a *Monitoring Metrics Publisher* role assignment: the deploy
-  principal was set up before S-01-10 and its condition lists five roles. Recreate the *Role Based Access Control
-  Administrator* assignment with the six-role loop above (`az role assignment delete --assignee "$CLIENT_ID" --role
-  "Role Based Access Control Administrator" --scope "/subscriptions/$SUBSCRIPTION_ID"`, then the create command).
+  principal was set up before S-01-10 and its condition lists five roles. As an Owner, in a new shell, find the
+  existing app and remove the old grant (this does **not** create a new app):
+
+  ```bash
+  SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+  CLIENT_ID=$(az ad app list --display-name taskmanager-deploy-staging --query '[0].appId' -o tsv)
+  az role assignment delete --assignee "$CLIENT_ID" --role "Role Based Access Control Administrator" \
+    --scope "/subscriptions/$SUBSCRIPTION_ID"
+  ```
+
+  Then paste the setup block above from `ROLES=""` to the end (the role loop, `CONDITION` and the *Role Based Access
+  Control Administrator* create command). Skip the lines before it: they create a new app.
 - `400 Bad Request` from the API on its own URL: `AllowedHosts` does not contain that host (set from the app name and the
   environment's default domain in `infra/app/api.bicep`).
