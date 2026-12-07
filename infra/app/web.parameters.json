@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "imageName": { "value": "${SERVICE_WEB_IMAGE_NAME}" },
+    "containerAppsEnvironmentName": { "value": "${AZURE_CONTAINER_APPS_ENVIRONMENT_NAME}" },
+    "registryEndpoint": { "value": "${AZURE_CONTAINER_REGISTRY_ENDPOINT}" },
+    "webAppName": { "value": "${WEB_APP_NAME}" },
+    "apiAppName": { "value": "${API_APP_NAME}" },
+    "webIdentityName": { "value": "${WEB_IDENTITY_NAME}" }
+  }
+}

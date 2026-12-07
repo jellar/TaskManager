@@ -79,6 +79,8 @@ describe('S-01-08 stamp infrastructure', () => {
     assert.equal(admins.azureADOnlyAuthentication, true);
     assert.equal(admins.principalType, 'Application');
     assert.match(JSON.stringify(admins), /migrator/);
+    // S-01-09: Azure SQL matches service principals by client (application) ID; an object ID never logs in.
+    assert.equal(admins.sid, "[reference('migratorIdentity').outputs.clientId.value]");
   });
 
   test('storage disables shared keys and public blob access', () => {
@@ -120,6 +122,9 @@ describe('S-01-08 stamp infrastructure', () => {
   test('identities get least-privilege roles (no keys anywhere)', () => {
     const roles = (name) => JSON.stringify(value(moduleParams(name), 'roleAssignments') ?? []);
     assert.match(roles('stamp-registry'), /AcrPull/);
+    // S-01-09: the SPA identity only pulls images.
+    for (const name of ['stamp-keyvault', 'stamp-storage', 'stamp-servicebus']) assert.doesNotMatch(roles(name), /webIdentity/);
+    assert.match(roles('stamp-registry'), /reference\('webIdentity'\)/);
     assert.match(roles('stamp-keyvault'), /Key Vault Secrets User/);
     assert.match(roles('stamp-storage'), /Storage Blob Data Contributor/);
     assert.match(roles('stamp-servicebus'), /Azure Service Bus Data Sender/);

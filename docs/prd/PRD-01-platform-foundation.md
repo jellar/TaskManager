@@ -34,7 +34,7 @@ enforced by tests rather than reviews. **Non-goals:** production deployment, UK 
 | FR-01.5 | OpenAPI → TypeScript client generation script (`npm run api:generate`) and a CI check that the client is up to date. | Should |
 | FR-01.6 | Architecture tests (NetArchTest) for the dependency rules in `architecture.md` and `CLAUDE.md`. | Must |
 | FR-01.7 | Integration test harness: `WebApplicationFactory` + Testcontainers SQL + Respawn + `TestTenants` fixture (A and B). | Must |
-| FR-01.8 | Bicep stamp (`infra/main.bicep`, AVM modules): Container Apps env + API + Worker, Static Web App, Azure SQL (serverless), Storage, Service Bus, Key Vault, Log Analytics + App Insights, managed identities + RBAC; `azure.yaml` for `azd`. AI resources added by PRD-08. | Must |
+| FR-01.8 | Bicep stamp (`infra/main.bicep`, AVM modules): Container Apps env + API + Worker + SPA (nginx container app; Static Web Apps cannot be created in the stamp regions available to us, decided 2026-12-06), Azure SQL (serverless), Storage, Service Bus, Key Vault, Log Analytics + App Insights, managed identities + RBAC; `azure.yaml` for `azd`. AI resources added by PRD-08. | Must |
 | FR-01.9 | GitHub OIDC federated credential setup documented in `infra/README.md`; `deploy.yml` deploys staging. | Must |
 | FR-01.10 | Observability baseline: tenant ID enrichment on traces/logs, dashboard for request rate/latency/errors, alert on 5xx > 2% for 5 min. | Should |
 

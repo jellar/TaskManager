@@ -23,11 +23,16 @@ public static class ServiceDefaultsExtensions
     public const string LiveTag = "live";
     public const string ReadyTag = "ready";
 
+    /// <summary>How long a readiness result is reused (S-01-09).</summary>
+    public static readonly TimeSpan ReadinessCacheDuration = TimeSpan.FromSeconds(5);
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
         builder.ConfigureOpenTelemetry();
         builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), [LiveTag]);
+        builder.Services.AddOutputCache(options =>
+            options.AddPolicy(ReadinessCachePolicy.Name, new ReadinessCachePolicy(ReadinessCacheDuration)));
         builder.Services.AddServiceDiscovery();
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
@@ -69,9 +74,13 @@ public static class ServiceDefaultsExtensions
     /// <summary>
     /// Maps /health/live (process up) and /health/ready (dependencies tagged "ready") in all environments.
     /// Responses contain check names and status only, never exception text or connection details.
+    /// Readiness is cached for <see cref="ReadinessCacheDuration"/> because it is anonymous and reaches the database.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
+        ArgumentNullException.ThrowIfNull(app);
+        app.UseOutputCache();
+
         app.MapHealthChecks(LivePath, new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains(LiveTag),
@@ -82,7 +91,7 @@ public static class ServiceDefaultsExtensions
         {
             Predicate = r => r.Tags.Contains(ReadyTag),
             ResponseWriter = WriteMinimalResponseAsync,
-        }).AllowAnonymous().DisableHttpMetrics();
+        }).AllowAnonymous().DisableHttpMetrics().CacheOutput(ReadinessCachePolicy.Name);
 
         return app;
     }

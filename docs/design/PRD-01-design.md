@@ -3,7 +3,7 @@
 Status: Approved (2026-12-01) · Stories: S-01-01 … S-01-10 · ADRs: 0001, 0003, 0007 (Accepted)
 
 PRD-01 is built as a .NET 10 solution (API, Worker, Migrator, Aspire AppHost) plus an Angular 22 app. A single
-`azd` project deploys them to one regional stamp: Container Apps for the API and Worker, Static Web Apps for the SPA,
+`azd` project deploys them to one regional stamp: Container Apps for the API, Worker and SPA (nginx),
 and Azure SQL accessed only through managed identities. Six decisions need your attention; they are summarised in
 §10 and marked **[Decision]** where they appear.
 
@@ -86,7 +86,7 @@ Conventions (documented in `src/CLAUDE.md`, enforced by review):
 - **Versioning:** URL prefix only (`/api/v1`); no Asp.Versioning package until a v2 is needed.
 - **OpenAPI:** `AddOpenApi(o => o.OpenApiVersion = OpenApi3_0)` **[Decision]** so ng-openapi-gen can consume it; build-time
   document via `Microsoft.Extensions.ApiDescription.Server` with `OpenApiDocumentsDirectory=openapi`.
-- **CORS:** policy `spa` allows exactly the origins in config `Cors:AllowedOrigins` (local dev server, staging SWA host); no wildcard.
+- **CORS:** policy `spa` allows exactly the origins in config `Cors:AllowedOrigins` (local dev server, staging SPA container app host); no wildcard.
 
 ## 4. Events (outbox)
 
@@ -122,8 +122,8 @@ flowchart LR
     acr[Container Registry<br/>admin user off]
     cae[Container Apps env<br/>Consumption, Log Analytics]
     api[ca-api<br/>external ingress, min 1<br/>init container: migrator]
-    wrk[ca-worker<br/>internal ingress for probes, min 1]
-    swa[Static Web App<br/>SPA + config.json]
+    wrk[ca-worker<br/>no ingress, min 1]
+    swa[ca-web: nginx<br/>SPA + config.json]
     sql[(Azure SQL<br/>Entra-only auth<br/>GP serverless)]
     st[(Storage<br/>shared key off)]
     sb[[Service Bus<br/>local auth off]]
@@ -132,10 +132,11 @@ flowchart LR
   end
   idApi[[id-api]] --> api
   idWrk[[id-worker]] --> wrk
-  idMig[[id-migrator]] --> api
+  idMig[[id-migrator]] -- init container only --> api
+  idWeb[[id-web]] --> swa
   api --> sql & st & sb & kv
   wrk --> sql & sb & kv
-  acr -. AcrPull .-> idApi & idWrk
+  acr -. AcrPull .-> idApi & idWrk & idWeb
   idMig -. SQL Entra admin .-> sql
 ```
 
@@ -156,15 +157,17 @@ azd environments already hold env + region, and production values stay out of gi
 | --- | --- |
 | `id-api` | AcrPull (ACR); Key Vault Secrets User; Storage Blob Data Contributor; Azure Service Bus Data Sender; DB user `db_datareader`, `db_datawriter` |
 | `id-worker` | AcrPull; Key Vault Secrets User; Azure Service Bus Data Receiver + Sender; DB user `db_datareader`, `db_datawriter` |
-| `id-migrator` | SQL server Entra admin (only identity with DDL rights) |
-| GitHub OIDC app (per environment) | Contributor + User Access Administrator on the RG (azd provision); AcrPush |
+| `id-web` | AcrPull only (image pull; `identitySettings` lifecycle `None`, so nginx never gets a token) — S-01-09 |
+| `id-migrator` | SQL server Entra admin (only identity with DDL rights); exposed to the migrator init container only (`identitySettings` lifecycle `Init`) |
+| GitHub OIDC app (per environment) | Contributor + Role Based Access Control Administrator on the **subscription** (`main.bicep` creates the RG), the latter conditioned to the five data-plane roles above for service principals only; Contributor covers image push (as built in S-01-09, `infra/README.md`) |
 
 Storage `allowSharedKeyAccess: false`, Service Bus `disableLocalAuth: true`, Key Vault RBAC mode, purge protection on.
 SQL `azureADOnlyAuthentication: true`, public network access enabled with the "Allow Azure services" rule only
 **[Decision — risk accepted for staging; private endpoints before PRD-13]**.
 
 **Migrations — [Decision]:** the API container app runs `TaskManager.Migrator` as an **init container** (same release
-pipeline, own image, env `AZURE_CLIENT_ID=<id-migrator client id>`). On each new revision it:
+pipeline, own image, env `AZURE_CLIENT_ID=<id-migrator client id>`). Each time a replica starts (new revision, scale-out,
+restart) it:
 1. applies EF migrations (`Database.MigrateAsync()`; EF's migration lock serialises replicas),
 2. ensures database users for `id-api`/`id-worker` with `CREATE USER [name] WITH SID = <client id as SID>, TYPE = E`
    (no Entra directory lookup needed) and grants roles — idempotent,
@@ -177,13 +180,10 @@ Migration rule added to `src/CLAUDE.md`: migrations must be backward compatible 
 | --- | --- | --- | --- | --- |
 | api | `src/TaskManager.Api` | docker | containerapp | `src/TaskManager.Api/Dockerfile` (multi-stage, chiseled `aspnet:10.0-noble-chiseled-extra` runtime — includes ICU, required by SqlClient — non-root) |
 | worker | `src/TaskManager.Worker` | docker | containerapp | `src/TaskManager.Worker/Dockerfile` |
-| migrator | `src/TaskManager.Migrator` | docker | containerapp* | image only; referenced by the api init container |
-| web | `web` | js | staticwebapp | `npm ci && npm run build`, `dist: dist/web/browser` |
+| web | `web` | docker | containerapp | `web/Dockerfile` (node build → `nginx-unprivileged`) |
 
 Explicit Dockerfiles are used **[Decision]** because azd's Dockerfile-less .NET build path is documented for Aspire AppHost
-projects but not confirmed for plain projects. \*If azd cannot publish an image-only service, the `predeploy` hook builds
-and pushes the migrator image with `docker build` + `az acr login` (verified in S-01-09). A `prepackage` hook on `web`
-writes `config.json` from azd outputs (`API_BASE_URL`, `AZURE_LOCATION`, environment name).
+projects but not confirmed for plain projects. See the S-01-09 as-built note for the migrator image and the SPA host.
 
 **GitHub OIDC:** `infra/README.md` documents `azd pipeline config --provider github --auth-type federated` (or the manual
 steps): one Entra app per GitHub environment, federated subject `repo:<owner>/<repo>:environment:staging`, secrets
@@ -209,7 +209,7 @@ the exact diff for you to apply (protected path).
 | Spoofing | CI deploying to Azure | GitHub OIDC federated credential scoped to `environment:staging`; no client secrets; `production` environment needs reviewer |
 | Spoofing | Service-to-service | User-assigned managed identities; local auth disabled on Storage/Service Bus/SQL |
 | Tampering | Container images | ACR admin user disabled; pull via AcrPull identity; images tagged by commit SHA; Dependabot for base images |
-| Tampering | Schema changes | Only `id-migrator` has DDL; app identities get data-reader/writer only |
+| Tampering | Schema changes | Only `id-migrator` has DDL, and only the init container can get its token (`identitySettings`); app identities get data-reader/writer only |
 | Repudiation | Deploys | GitHub environment approvals and run logs; azd deployment history in the RG |
 | Information disclosure | Health endpoints | Return check names and status only; no exception text or connection details |
 | Information disclosure | Error responses | problem+json without stack traces outside Development |
@@ -226,7 +226,7 @@ Data inventory: no personal data added in PRD-01 (IP addresses in platform logs 
 ```mermaid
 sequenceDiagram
   participant B as Browser (SPA)
-  participant S as Static Web Apps
+  participant S as SPA (Container App, nginx)
   participant A as API (Container Apps)
   participant Q as Azure SQL
   B->>S: GET / and /config.json
@@ -245,13 +245,13 @@ sequenceDiagram
   participant M as Migrator (init container)
   GH->>AZ: azd up --no-prompt
   AZ->>AZ: provision (main.bicep)
-  AZ->>R: build + push api, worker, migrator images
+  AZ->>R: build + push api (with migrator), worker, web images
   AZ->>CA: new api revision
   CA->>M: run init container (id-migrator)
   M->>M: migrate + ensure DB users
   M-->>CA: exit 0
   CA->>CA: start api, probes /health/ready
-  AZ->>AZ: web prepackage writes config.json, deploy to SWA
+  AZ->>CA: new web revision; nginx writes config.json + CSP from env
 ```
 
 ## 9. Per-story implementation notes and test strategy
@@ -339,6 +339,37 @@ request on the production subscription, or a superseding ADR.
 Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, worker), `staticwebapp.bicep`, `azure.yaml` with hooks,
 `infra/README.md` (OIDC setup). Verification by you: run `deploy.yml` (staging, northeurope); check `/health/ready` and the SPA.
 
+*As built:*
+- **SPA on a Container App (decided by you, 2026-12-06).** Static Web Apps can only be created in five regions and West Europe
+  is the only European one, which this subscription refuses. `web/Dockerfile` builds the SPA and serves it from
+  `nginx-unprivileged`; at start the container validates `API_BASE_URL`/`TM_REGION`/`TM_ENVIRONMENT`, writes `config.json`
+  and renders a CSP whose `connect-src` is the stamp API (Angular needs `style-src 'unsafe-inline'`). It has its own
+  pull-only identity (`id-web`).
+- **Per-service deploy modules instead of `apps.bicep`/`staticwebapp.bicep`.** `azd deploy` uses its revision-based strategy:
+  for each service it pushes the image and deploys `infra/app/<service>.bicep` with `<service>.parameters.json`, so
+  configuration and image ship as one revision. The container app is a direct resource (azd looks for it among the
+  deployment's top-level resources). Every parameter is a `main.bicep` output or `SERVICE_<NAME>_IMAGE_NAME`; policy tests
+  check that wiring. No hooks are needed.
+- **Migrator inside the API image** (`/app/migrator`) instead of its own image: azd sets one image per service, and bundling
+  keeps the schema change and the code that needs it in one version. The init container runs
+  `dotnet /app/migrator/TaskManager.Migrator.dll` with the migrator identity; the API container connects as `id-api`.
+  Users are created from **client IDs** (Azure SQL's SID for service principals); an existing user with another SID fails
+  the revision instead of silently keeping old grants. Config is validated before the database is touched.
+- **SQL Entra admin `sid` fixed to the migrator's client ID** (S-01-08 used the object ID, which Azure SQL does not match).
+- **SqlClient 8 needs `Microsoft.Data.SqlClient.Extensions.Azure`** for `Authentication=Active Directory Managed Identity`
+  (Entra auth left the core package in 7.0); a unit test guards it.
+- **`/health/ready` cached for 5 s** (output-cache policy: healthy and unhealthy, query string ignored, concurrent calls
+  coalesced), so the public endpoint cannot multiply SQL load. Probes send `Host: localhost`; `AllowedHosts` is the
+  ingress host plus `localhost`.
+- **Identities scoped per container** (`identitySettings`, S-01-09 security review): the migrator identity is available
+  to the init container only, so the internet-facing API process can never get a database-owner token; `id-api` and
+  `id-worker` are `Main`, `id-web` is `None` (image pull only). A policy test checks every assigned identity.
+- **Deploy principal**: Contributor plus a *conditioned* Role Based Access Control Administrator (only the stamp's five
+  data-plane roles, only to service principals) instead of User Access Administrator; a policy test keeps the README's
+  role list equal to the roles `stamp.bicep` grants.
+- Storage, Service Bus and Key Vault: RBAC and `AZURE_CLIENT_ID` are in place, but no code uses them yet (PRD-03+), so AC2 is
+  verified for SQL only.
+
 ### S-01-10 Observability baseline
 ServiceDefaults exporters, `ITenantIdAccessor` + middleware, logging limits, `alerts.bicep` + `workbook.bicep`. Tests: enrichment
 with a fake accessor (assert Activity tag + log scope via in-memory logger); test that request logging contains no body/header values.
@@ -358,9 +389,10 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
 | ID | Risk | Mitigation |
 | --- | --- | --- |
 | R1 | Aspire JavaScript hosting API details differ from this note | Verify against aspire.dev in S-01-04; adjust note in the PR |
-| R2 | azd cannot publish an image-only `migrator` service | `predeploy` hook builds/pushes it (designed fallback) |
+| R2 | azd cannot publish an image-only `migrator` service | Resolved in S-01-09: the migrator ships inside the API image, no hook needed |
 | R3 | Staging SQL reachable from any Azure tenant's network (auth still required) | Entra-only auth; private endpoints story before PRD-13 |
 | R4 | This sandbox has no .NET SDK, Docker or Azure access | Add the .NET 10 SDK to the cloud environment before S-01-01; Docker-dependent tests run in CI; Azure steps run by you |
 | R5 | NetArchTest compatibility with .NET 10 | Resolved in S-01-06: maintained fork NetArchTest.eNhancedEdition works on .NET 10 |
+| R6 | Readiness probes (API, Worker) reach SQL every 10 s, so the serverless database never auto-pauses: staging pays for its minimum vCores around the clock | Accepted for staging (S-01-09). Options if cost matters: point the Worker readiness probe at `/health/live` (it has no ingress) and lengthen the API interval, or scale staging to zero outside working hours |
 
 **Open questions:** none blocking. Production region rollout (UK South) is PRD-13.

@@ -1,5 +1,6 @@
-// Shared resources of one regional stamp (S-01-08). Apps (Container Apps, Static Web App) arrive in S-01-09,
-// alerts and the workbook in S-01-10, AI resources in PRD-08 and AI Search in PRD-11.
+// Shared resources of one regional stamp (S-01-08). The container apps themselves are deployed per service by
+// `azd deploy` from infra/app/*.bicep (S-01-09); alerts and the workbook come in S-01-10, AI resources in PRD-08
+// and AI Search in PRD-11.
 // No keys or connection strings anywhere: every service-to-service call uses a managed identity + RBAC.
 param location string
 param environmentName string
@@ -11,6 +12,11 @@ var envCode = { dev: 'dev', staging: 'stg', production: 'prd' }[environmentType]
 var regionCode = { westeurope: 'weu', northeurope: 'neu', uksouth: 'uks', ukwest: 'ukw' }[location]
 var suffix = take(uniqueString(subscription().id, environmentName, location), 5)
 var baseName = 'tm-${envCode}-${regionCode}'
+
+// Container app names (S-01-09). Fixed here so provision can output the app URLs before the first deploy.
+var apiAppName = 'ca-api-${baseName}'
+var workerAppName = 'ca-worker-${baseName}'
+var webAppName = 'ca-web-${baseName}'
 
 // Allowed regions with availability zones (learn.microsoft.com/azure/reliability/regions-list). UK West has none,
 // so zone-redundant SKUs (Storage ZRS) cannot be created there; it falls back to locally redundant storage.
@@ -50,6 +56,12 @@ module apiIdentity 'br/public:avm/res/managed-identity/user-assigned-identity:0.
 module workerIdentity 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = {
   name: 'stamp-id-worker'
   params: { name: 'id-worker-${baseName}', location: location, tags: tags }
+}
+
+// The SPA (nginx) only pulls its image; it gets no data-plane roles (S-01-09).
+module webIdentity 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = {
+  name: 'stamp-id-web'
+  params: { name: 'id-web-${baseName}', location: location, tags: tags }
 }
 
 // The only principal with DDL rights: SQL Entra admin, used by the migrator (design §6, S-01-09).
@@ -105,6 +117,11 @@ module registry 'br/public:avm/res/container-registry/registry:0.13.3' = {
         principalType: 'ServicePrincipal'
         roleDefinitionIdOrName: 'AcrPull'
       }
+      {
+        principalId: webIdentity.outputs.principalId
+        principalType: 'ServicePrincipal'
+        roleDefinitionIdOrName: 'AcrPull'
+      }
     ]
   }
 }
@@ -136,7 +153,8 @@ module sql 'br/public:avm/res/sql/server:0.23.2' = {
     administrators: {
       azureADOnlyAuthentication: true
       login: 'id-migrator-${baseName}'
-      sid: migratorIdentity.outputs.principalId
+      // Azure SQL identifies service principals (incl. managed identities) by client (application) ID, not object ID.
+      sid: migratorIdentity.outputs.clientId
       principalType: 'Application'
       tenantId: tenant().tenantId
     }
@@ -225,3 +243,12 @@ output serviceBusFqdn string = '${serviceBus.outputs.name}.servicebus.windows.ne
 output apiIdentityClientId string = apiIdentity.outputs.clientId
 output workerIdentityClientId string = workerIdentity.outputs.clientId
 output migratorIdentityClientId string = migratorIdentity.outputs.clientId
+output apiIdentityName string = apiIdentity.outputs.name
+output workerIdentityName string = workerIdentity.outputs.name
+output webIdentityName string = webIdentity.outputs.name
+output migratorIdentityName string = migratorIdentity.outputs.name
+output apiAppName string = apiAppName
+output workerAppName string = workerAppName
+output webAppName string = webAppName
+output apiBaseUrl string = 'https://${apiAppName}.${containerAppsEnvironment.outputs.defaultDomain}'
+output webBaseUrl string = 'https://${webAppName}.${containerAppsEnvironment.outputs.defaultDomain}'

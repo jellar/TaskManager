@@ -26,6 +26,8 @@
   </ItemGroup>
   <ItemGroup Label="Data">
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- Entra (managed identity) auth for SqlClient 7+; keep on the same major as Microsoft.Data.SqlClient (S-01-09). -->
+    <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="8.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />

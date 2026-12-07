@@ -1,7 +1,8 @@
-// TaskManager regional stamp (S-01-08, ADR-0003). Deployed with azd: `azd provision` (S-01-09 adds the apps).
+// TaskManager regional stamp (S-01-08, ADR-0003). `azd provision` deploys this; `azd deploy` deploys the apps from
+// infra/app/<service>.bicep with the values below (S-01-09).
 targetScope = 'subscription'
 
-@description('azd environment name, e.g. tm-staging-westeurope.')
+@description('azd environment name, e.g. tm-staging-northeurope.')
 @minLength(1)
 @maxLength(64)
 param environmentName string
@@ -59,3 +60,13 @@ output SERVICE_BUS_FQDN string = stamp.outputs.serviceBusFqdn
 output API_IDENTITY_CLIENT_ID string = stamp.outputs.apiIdentityClientId
 output WORKER_IDENTITY_CLIENT_ID string = stamp.outputs.workerIdentityClientId
 output MIGRATOR_IDENTITY_CLIENT_ID string = stamp.outputs.migratorIdentityClientId
+// Inputs for the per-service deploy modules (infra/app/*.parameters.json) and the smoke test (S-01-09).
+output API_IDENTITY_NAME string = stamp.outputs.apiIdentityName
+output WORKER_IDENTITY_NAME string = stamp.outputs.workerIdentityName
+output WEB_IDENTITY_NAME string = stamp.outputs.webIdentityName
+output MIGRATOR_IDENTITY_NAME string = stamp.outputs.migratorIdentityName
+output API_APP_NAME string = stamp.outputs.apiAppName
+output WORKER_APP_NAME string = stamp.outputs.workerAppName
+output WEB_APP_NAME string = stamp.outputs.webAppName
+output API_BASE_URL string = stamp.outputs.apiBaseUrl
+output WEB_BASE_URL string = stamp.outputs.webBaseUrl

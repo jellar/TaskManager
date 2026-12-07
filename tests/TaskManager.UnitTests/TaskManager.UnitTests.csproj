@@ -19,5 +19,6 @@
     <ProjectReference Include="..\..\src\TaskManager.ServiceDefaults\TaskManager.ServiceDefaults.csproj" />
     <!-- Alias avoids the clash between the Api and Worker top-level Program types. -->
     <ProjectReference Include="..\..\src\TaskManager.Worker\TaskManager.Worker.csproj" Aliases="worker" />
+    <ProjectReference Include="..\..\src\TaskManager.Migrator\TaskManager.Migrator.csproj" Aliases="migrator" />
   </ItemGroup>
 </Project>

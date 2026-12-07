@@ -17,6 +17,7 @@ public sealed class LayeringTests
         [Solution.Api] = [Solution.Domain, Solution.Infrastructure, Solution.ServiceDefaults],
         [Solution.Worker] = [Solution.Domain, Solution.Infrastructure, Solution.ServiceDefaults],
         [Solution.AppHost] = [], // runs projects by path (AddDotnetProject), never references them
+        [Solution.Migrator] = [Solution.Domain, Solution.Infrastructure], // deploy-time step (S-01-09); no app code
     };
 
     public static TheoryData<string> SourceProjects => [.. AllowedProjectReferences.Keys];

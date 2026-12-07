@@ -1,0 +1,15 @@
+# Build context for the .NET images (repository root, S-01-09). The SPA image uses web/ as its own context.
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+**/*.user
+.git/
+.github/
+.azure/
+.claude/
+docs/
+evals/
+infra/
+tests/
+web/
