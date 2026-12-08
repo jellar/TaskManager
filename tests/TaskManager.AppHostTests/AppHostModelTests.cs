@@ -71,6 +71,30 @@ public sealed class AppHostModelTests
         Assert.True(Resource(builder, "messaging").IsEmulator(), "messaging should run as the Service Bus emulator");
     }
 
+    [Fact]
+    public async Task Should_GiveEveryServiceBusTopic_AtLeastOneSubscription()
+    {
+        // The Service Bus emulator exits on start when any topic has no subscription.
+        await using var builder = await CreateAsync();
+
+        var topics = builder.Resources.OfType<AzureServiceBusTopicResource>().ToList();
+        var subscriptions = builder.Resources.OfType<AzureServiceBusSubscriptionResource>().ToList();
+
+        Assert.NotEmpty(topics);
+        Assert.All(topics, topic => Assert.Contains(subscriptions, s => s.Parent == topic));
+    }
+
+    [Fact]
+    public async Task Should_SubscribeWorker_ToDomainEvents()
+    {
+        await using var builder = await CreateAsync();
+
+        var subscription = Assert.Single(builder.Resources.OfType<AzureServiceBusSubscriptionResource>(),
+            s => s.Parent.TopicName == "domain-events");
+
+        Assert.Equal("worker", subscription.SubscriptionName);
+    }
+
     private static IResource Resource(IDistributedApplicationTestingBuilder builder, string name) =>
         builder.Resources.Single(r => r.Name == name);
 }

@@ -11,7 +11,10 @@ var storage = builder.AddAzureStorage("storage").RunAsEmulator();
 var blobs = storage.AddBlobs("blobs");
 
 var messaging = builder.AddAzureServiceBus("messaging").RunAsEmulator();
-messaging.AddServiceBusTopic("domain-events");
+// The emulator exits (139) when a topic has no subscription. The Worker consumes domain events (ADR-0004);
+// the resource name must differ from the "worker" project, the subscription is named "worker".
+messaging.AddServiceBusTopic("domain-events")
+    .AddServiceBusSubscription("domain-events-worker", "worker");
 
 var api = builder.AddDotnetProject("api", "../TaskManager.Api/TaskManager.Api.csproj")
     .WithReference(database).WaitFor(database)

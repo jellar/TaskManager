@@ -12,6 +12,7 @@
     <Using Include="Xunit" />
     <Using Include="Aspire.Hosting" />
     <Using Include="Aspire.Hosting.ApplicationModel" />
+    <Using Include="Aspire.Hosting.Azure" />
     <Using Include="Aspire.Hosting.Testing" />
   </ItemGroup>
   <ItemGroup>
