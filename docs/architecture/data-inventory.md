@@ -9,4 +9,5 @@ Update in the same PR that adds or changes personal data (Definition of Done).
 | Free text that may contain personal data | Issue.Description, Comment.Body | Core service | Contract (controller: tenant) | Tenant lifetime | Tenant deletion; user-requested edits via tenant admin |
 | Attachments | Attachment.BlobUri | Core service | Contract | Tenant lifetime | Blob deleted with tenant/issue |
 | AI prompt text | AiInteraction.PromptRef (blob) | Debugging AI quality | Legitimate interest | 30 days | Lifecycle policy auto-delete |
-| IP address, user agent | Logs (App Insights) | Security, diagnostics | Legitimate interest | 30 days | Retention policy |
+| User agent (client IP masked by App Insights, S-01-10) | Request telemetry (App Insights) | Security, diagnostics | Legitimate interest | 30 days | Retention policy |
+| Operator email | Alert action group (`ALERT_EMAIL`, azd environment, not in git) — S-01-10 | 5xx alert notifications | Legitimate interest | Until changed | Change `ALERT_EMAIL` and re-provision |

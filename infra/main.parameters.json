@@ -6,6 +6,7 @@
     "location": { "value": "${AZURE_LOCATION}" },
     "environmentType": { "value": "${TM_ENVIRONMENT_TYPE=staging}" },
     "costCenter": { "value": "${TM_COST_CENTER=taskmanager}" },
-    "sqlSkuName": { "value": "${TM_SQL_SKU=GP_S_Gen5_2}" }
+    "sqlSkuName": { "value": "${TM_SQL_SKU=GP_S_Gen5_2}" },
+    "alertEmail": { "value": "${ALERT_EMAIL=}" }
   }
 }

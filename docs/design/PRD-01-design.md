@@ -155,11 +155,11 @@ azd environments already hold env + region, and production values stay out of gi
 
 | Identity | Roles |
 | --- | --- |
-| `id-api` | AcrPull (ACR); Key Vault Secrets User; Storage Blob Data Contributor; Azure Service Bus Data Sender; DB user `db_datareader`, `db_datawriter` |
-| `id-worker` | AcrPull; Key Vault Secrets User; Azure Service Bus Data Receiver + Sender; DB user `db_datareader`, `db_datawriter` |
+| `id-api` | AcrPull (ACR); Key Vault Secrets User; Storage Blob Data Contributor; Azure Service Bus Data Sender; Monitoring Metrics Publisher (App Insights, S-01-10); DB user `db_datareader`, `db_datawriter` |
+| `id-worker` | AcrPull; Key Vault Secrets User; Azure Service Bus Data Receiver + Sender; Monitoring Metrics Publisher (S-01-10); DB user `db_datareader`, `db_datawriter` |
 | `id-web` | AcrPull only (image pull; `identitySettings` lifecycle `None`, so nginx never gets a token) — S-01-09 |
 | `id-migrator` | SQL server Entra admin (only identity with DDL rights); exposed to the migrator init container only (`identitySettings` lifecycle `Init`) |
-| GitHub OIDC app (per environment) | Contributor + Role Based Access Control Administrator on the **subscription** (`main.bicep` creates the RG), the latter conditioned to the five data-plane roles above for service principals only; Contributor covers image push (as built in S-01-09, `infra/README.md`) |
+| GitHub OIDC app (per environment) | Contributor + Role Based Access Control Administrator on the **subscription** (`main.bicep` creates the RG), the latter conditioned to the six data-plane roles above for service principals only; Contributor covers image push (as built in S-01-09, `infra/README.md`) |
 
 Storage `allowSharedKeyAccess: false`, Service Bus `disableLocalAuth: true`, Key Vault RBAC mode, purge protection on.
 SQL `azureADOnlyAuthentication: true`, public network access enabled with the "Allow Azure services" rule only
@@ -374,6 +374,39 @@ Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, work
 ServiceDefaults exporters, `ITenantIdAccessor` + middleware, logging limits, `alerts.bicep` + `workbook.bicep`. Tests: enrichment
 with a fake accessor (assert Activity tag + log scope via in-memory logger); test that request logging contains no body/header values.
 
+**As built (S-01-10), differences from §6 Observability:**
+- **Standalone exporter instead of the distro.** `Azure.Monitor.OpenTelemetry.Exporter` (`UseAzureMonitorExporter`) rather
+  than `Azure.Monitor.OpenTelemetry.AspNetCore` (`UseAzureMonitor()`): ServiceDefaults already registers the ASP.NET Core,
+  HTTP and runtime instrumentation (with the `/health` filter); the distro would register them a second time. Live Metrics
+  is off (it streams request and exception samples to a second endpoint) and statsbeat is off
+  (`APPLICATIONINSIGHTS_STATSBEAT_DISABLED`; it would report to a Microsoft endpoint in West Europe even for UK stamps).
+  Sampling is off (`SamplingRatio = 1`, no rate limit) so the alert and workbook see every request; their KQL uses
+  `sum(itemCount)` anyway. The exporter's offline retry storage stays on: it writes to the container's temp disk inside the
+  stamp. `Microsoft.AspNetCore` and `System.Net.Http.HttpClient` stay at `Warning` in every appsettings file (URLs, with
+  paths and queries, are logged at Information); an architecture test checks it.
+- **Entra-only ingestion.** The exporter authenticates with the app's user-assigned identity (`AZURE_CLIENT_ID`); the stamp
+  sets `disableLocalAuth: true` and grants Monitoring Metrics Publisher to `id-api` and `id-worker`. The connection string is
+  read in `infra/app/<service>.bicep` from an `existing` reference, never passed through outputs.
+- **Client IP masking turned on.** The AVM component module defaults `disableIpMasking` to `true`; S-01-08 inherited it, so
+  client IPs were stored in full. Now `false`, with a policy test. Retention is the workspace's 30 days (the component's
+  `retentionInDays` is set to match but is ignored for workspace-based components).
+- **`ITenantIdAccessor` is resolved per request** (`InvokeAsync` parameter), so PRD-02 can register a scoped implementation;
+  the middleware must then run after authentication (comment in `HttpConventions`). Enrichment logic is
+  `TenantTelemetry.Enrich` in Infrastructure so the Worker can reuse it per message.
+- **Redaction not registered yet.** `Microsoft.Extensions.Compliance.Redaction` has nothing to redact until PRD-02 adds
+  classified personal data; it is deferred to that PRD instead of adding an unused dependency. AC3 is met by not logging
+  request data at all: `TelemetryPrivacyTests` sends an email, a bearer token, a cookie and a body through ping, echo
+  (valid and invalid) and an exception path under Production settings and finds none of them in log records, scopes or
+  spans (OpenTelemetry already redacts query values in `url.query`); `PrivacyRuleTests` blocks `HttpLogging`/`W3CLogging`.
+- **Alert** (`modules/alerts.bicep`): log alert on the App Insights `requests` table, `FailureRatePercent` per
+  `cloud_RoleName` > 2, window and frequency 5 minutes, auto-resolve. The email action group (global resource) exists only when
+  `ALERT_EMAIL` is set; its payload has the service name and rate, no tenant data. No minimum request count: in a quiet
+  staging stamp one 5xx out of a few requests fires it (R7).
+- **Workbook** (`modules/workbook.bicep`, plain resource: no AVM module exists): requests/min, p50/p95 duration and 5xx rate
+  per `cloud_RoleName`, plus a per-service table; time range 1 h / 24 h / 7 d.
+- **AC5** checked with the local stack: the API's request traces appear in the Aspire dashboard. Locally `service.name` is
+  the Aspire resource name (`api`, `worker`); in Azure it is `taskmanager-api` / `taskmanager-worker`.
+
 ## 10. Decisions for approval, risks and open questions
 
 **Decisions you approve with this design**
@@ -394,5 +427,8 @@ with a fake accessor (assert Activity tag + log scope via in-memory logger); tes
 | R4 | This sandbox has no .NET SDK, Docker or Azure access | Add the .NET 10 SDK to the cloud environment before S-01-01; Docker-dependent tests run in CI; Azure steps run by you |
 | R5 | NetArchTest compatibility with .NET 10 | Resolved in S-01-06: maintained fork NetArchTest.eNhancedEdition works on .NET 10 |
 | R6 | Readiness probes (API, Worker) reach SQL every 10 s, so the serverless database never auto-pauses: staging pays for its minimum vCores around the clock | Accepted for staging (S-01-09). Options if cost matters: point the Worker readiness probe at `/health/live` (it has no ingress) and lengthen the API interval, or scale staging to zero outside working hours |
+| R7 | The 5xx alert has no minimum request count, so low staging traffic makes it noisy (one failure in a handful of requests) | Accepted as specified (2% over 5 min); add `Total >= N` to the query if it proves noisy |
+| R8 | Personal data can still reach telemetry through exception messages (logged and recorded as span events) and through route segments (`url.path` is recorded in full; only query values are redacted) | No endpoint carries personal data yet (S-01-10). PRD-02/03: redact exception messages with `Microsoft.Extensions.Compliance.Redaction`, never put personal data in route segments (IDs only), and extend `TelemetryPrivacyTests` with each new endpoint |
+| R9 | The deploy principal may assign the stamp's data roles to any service principal, including itself | Accepted for staging (dedicated subscription, `staging` environment limited to `main`). Before PRD-13: add `PrincipalId GuidNotEquals {deploy SP object ID}` to the README condition |
 
 **Open questions:** none blocking. Production region rollout (UK South) is PRD-13.

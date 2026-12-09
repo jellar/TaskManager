@@ -20,7 +20,7 @@ staging (North Europe), with architecture and integration tests running in CI.
 - [x] S-01-07 Generated API client and end-to-end ping (2) — in review
 - [x] S-01-08 Core infrastructure Bicep for one stamp (3) — in review
 - [x] S-01-09 App deployment with azd and OIDC to staging (3) — in review
-- [ ] S-01-10 Observability baseline (2) — depends on S-01-04, S-01-08
+- [x] S-01-10 Observability baseline (2) — in review
 
 ## Stories
 
@@ -228,7 +228,7 @@ globalization-invariant mode (found in S-01-04; guarded by `ConfigurationHygiene
 `/health/ready` is anonymous and opens a SQL connection per call (5 s cap). Restrict it to the Container Apps probes
 (no public route through Front Door) or cache the result for a few seconds (S-01-04 review).
 
-### S-01-10 — Observability baseline  `size: 2`  `status: Ready`
+### S-01-10 — Observability baseline  `size: 2`  `status: In review`
 
 **Requirement(s):** FR-01.10 · **Depends on:** S-01-04, S-01-08 · **Issue:** #16
 
@@ -246,7 +246,8 @@ globalization-invariant mode (found in S-01-04; guarded by `ConfigurationHygiene
 5. Given the local stack, when running, then the same telemetry appears in the Aspire dashboard.
 
 **Notes:** App Insights has local (instrumentation-key) auth enabled from S-01-08. Once the apps export with Entra
-auth (managed identity + Monitoring Metrics Publisher), set `disableLocalAuth: true` (S-01-08 review).
+auth (managed identity + Monitoring Metrics Publisher), set `disableLocalAuth: true` (S-01-08 review). *(Done in S-01-10, with
+client IP masking turned back on: the AVM module default had it off.)*
 
 ## Coverage
 | Requirement | Stories |

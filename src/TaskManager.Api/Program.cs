@@ -4,11 +4,13 @@ using TaskManager.Api.Configuration;
 using TaskManager.Api.Endpoints;
 using TaskManager.Api.Http;
 using TaskManager.Infrastructure.Persistence;
+using TaskManager.Infrastructure.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddTaskManagerPersistence(builder.Configuration);
+builder.Services.AddTenantTelemetry();
 
 var stampOptions = builder.Services
     .AddOptions<StampOptions>()
