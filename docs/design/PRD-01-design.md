@@ -282,7 +282,7 @@ function test). CI frontend job becomes active.
 *As built:* Aspire 17.0.1 (13.x was superseded) with `AddDotnetProject`; the web app runs on fixed port 4200 (matches
 Development CORS) via `npm start` → `scripts/start.mjs` honouring `PORT`, and `proxy.conf.mjs` forwards `/api`, `/health`,
 `/openapi` to the API. Readiness used a plain SQL check in S-01-04; S-01-05 replaced it with EF's
-`AddDbContextCheck` (still named `sql`). Service Bus emulator defines topic `domain-events`. Composition is covered by `tests/TaskManager.AppHostTests`
+`AddDbContextCheck` (still named `sql`). Service Bus emulator defines topic `domain-events` with subscription `worker` (AppHost resource `domain-events-worker`; the emulator exits with code 139 when a topic has no subscription, fixed after S-01-04). Its log warns that the namespace is renamed to `sbemulatorns`; this is harmless because clients address entities by name only. The stamp's topic has no subscription yet: the first consumer story (PRD-03/07) adds one. Composition is covered by `tests/TaskManager.AppHostTests`
 (app model only, no containers); a full Docker run is a manual/PR check.
 AppHost: `AddSqlServer("sql").AddDatabase("taskmanager")` (persistent volume), `AddAzureStorage("storage").RunAsEmulator()`,
 `AddAzureServiceBus("messaging").RunAsEmulator()`, `AddProject<Api>().WithReference(db).WaitFor(db)`, Worker likewise,
