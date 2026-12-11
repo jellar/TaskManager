@@ -227,7 +227,9 @@ module serviceBus 'br/public:avm/res/service-bus/namespace:0.17.2' = {
     skuObject: { name: 'Standard' }
     disableLocalAuth: true
     minimumTlsVersion: '1.2'
-    topics: [{ name: 'domain-events' }]
+    // A topic without a subscription drops published messages; the Worker consumes domain events (ADR-0004).
+    // Same subscription name as the local emulator (AppHost.cs).
+    topics: [{ name: 'domain-events', subscriptions: [{ name: 'worker' }] }]
     diagnosticSettings: diagnostics
     roleAssignments: [
       {

@@ -105,6 +105,14 @@ describe('S-01-08 stamp infrastructure', () => {
     assert.ok(value(p, 'topics').some((t) => t.name === 'domain-events'));
   });
 
+  test('every Service Bus topic has a subscription; the Worker subscribes to domain-events (ADR-0004)', () => {
+    // A topic without subscriptions drops what is published to it; the local emulator refuses to start.
+    const topics = value(moduleParams('stamp-servicebus'), 'topics');
+    for (const topic of topics) assert.ok(topic.subscriptions?.length, `topic ${topic.name} has no subscription`);
+    const domainEvents = topics.find((t) => t.name === 'domain-events');
+    assert.ok(domainEvents.subscriptions.some((s) => s.name === 'worker'), 'domain-events needs the worker subscription');
+  });
+
   test('Key Vault uses RBAC with purge protection', () => {
     const p = moduleParams('stamp-keyvault');
     assert.equal(value(p, 'enableRbacAuthorization'), true);
