@@ -118,13 +118,20 @@ Then create the GitHub environment and its secrets (repository Settings → Envi
 gh secret set AZURE_CLIENT_ID --env staging --body "$CLIENT_ID"
 gh secret set AZURE_TENANT_ID --env staging --body "$TENANT_ID"
 gh secret set AZURE_SUBSCRIPTION_ID --env staging --body "$SUBSCRIPTION_ID"
+gh variable set ALERT_EMAIL --env staging --body "<operator email>"   # optional: 5xx alert recipient; unset = none
 ```
 
 `azd pipeline config --provider github --auth-type federated` can do the same, but it creates branch and pull-request
 subjects and repository variables, while `deploy.yml` uses environment secrets; the manual steps above match it exactly.
 For `production`, repeat with `staging` replaced and add yourself as a required reviewer on the environment.
 
-Run it: Actions → Deploy → Run workflow → `staging`, `northeurope`.
+Run it: Actions → Deploy → Run workflow → `staging`, `northeurope`, then the action:
+- `preview` (default): `azd provision --preview`, a what-if that changes nothing. Read the plan in the job log first.
+- `deploy`: `azd up` (provision, then build and deploy the apps).
+
+The workflow derives `TM_ENVIRONMENT_TYPE` from the environment input, so a `production` run is named and tagged
+`production`. It takes `ALERT_EMAIL` from the GitHub environment variable. A `production` run, preview included, waits
+for the environment's required reviewer.
 
 ### Troubleshooting
 

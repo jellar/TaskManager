@@ -187,9 +187,11 @@ projects but not confirmed for plain projects. See the S-01-09 as-built note for
 
 **GitHub OIDC:** `infra/README.md` documents `azd pipeline config --provider github --auth-type federated` (or the manual
 steps): one Entra app per GitHub environment, federated subject `repo:<owner>/<repo>:environment:staging`, secrets
-`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` in the GitHub `staging` environment. The existing
-`deploy.yml` already runs `azd up --no-prompt`; if `ALERT_EMAIL` or other azd env values must be passed, the S-01-09 PR proposes
-the exact diff for you to apply (protected path).
+`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` in the GitHub `staging` environment, plus the optional
+variable `ALERT_EMAIL`. `deploy.yml` takes `environment`, `region` (the four allowed regions, default `northeurope`) and
+`action`: `preview` (default, `azd provision --preview`) or `deploy` (`azd up --no-prompt`). It sets `TM_ENVIRONMENT_TYPE`
+from the environment input. *(Proposed after S-01-09, 2026-12-12: the workflow offered only `westeurope`/`uksouth`, had no
+preview, and left `TM_ENVIRONMENT_TYPE` at its `staging` default for production runs. Protected path: you apply the diff.)*
 
 **Observability (S-01-10):**
 - ServiceDefaults: OTel logs/traces/metrics; OTLP exporter when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (local Aspire dashboard);
@@ -334,6 +336,9 @@ secrets. You run `azd provision --preview` and paste the output.
 new customers on a new pay-as-you-go subscription). Staging moved to `northeurope`, already allowed and inside EU residency.
 ADR-0003's production stamps (West Europe, UK South) are unchanged; a West Europe production stamp needs a region access
 request on the production subscription, or a superseding ADR.
+**Preview, 2026-12-12** (after the `worker` subscription, #41): `azd provision --preview` for `tm-staging-northeurope` on the
+"New pay as you go" subscription succeeded. Staging has never been provisioned there (no resource group, no subscription-level
+deployments), so the what-if lists the whole stamp as Create: 29 resources, among them `topics/domain-events/subscriptions/worker`.
 
 ### S-01-09 App deployment
 Dockerfiles, `TaskManager.Migrator`, `apps.bicep` (api with init container, worker), `staticwebapp.bicep`, `azure.yaml` with hooks,
